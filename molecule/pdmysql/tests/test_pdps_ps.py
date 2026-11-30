@@ -357,10 +357,12 @@ def test_sources_mysql_shell_version(host):
     dist = host.system_info.distribution
     if dist.lower() in RHEL_DISTS:
         pytest.skip("This test only for DEB distributions")
-    cmd = "apt-cache madison percona-mysql-shell | grep Source | grep \"{}\"".format(VERSION.split('-')[0])
+    # percona-mysql-shell has its own version, fall back to the PS version when PSHELL_VERSION is not set
+    shell_version = PSHELL_VERSION or VERSION.split('-')[0]
+    cmd = "apt-cache madison percona-mysql-shell | grep Source | grep \"{}\"".format(shell_version)
     result = host.run(cmd)
     assert result.rc == 0, (result.stderr, result.stdout)
-    assert VERSION.split('-')[0] in result.stdout, result.stdout
+    assert shell_version in result.stdout, result.stdout
 
 @pytest.mark.telemetry_enabled
 def test_telemetry_enabled(host):
