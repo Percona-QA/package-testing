@@ -152,8 +152,11 @@
 
   - name: Handle check that Percona Server version is correct
     block:
-      - name: Run the version_check.sh script {{ pro }}
-        shell: /package-testing/version_check.sh ps84 {{ pro }} > version-check.log 2>&1
+      - name: Run the version check for Percona Server 8.4 {{ pro }}
+        shell: >
+          cd /package-testing/pytest-tests &&
+          python3 -m pytest -v test_version.py --product ps84
+          {{ '--pro' if pro == 'pro' else '' }} > version-check.log 2>&1
 
       - name: Log check for warnings in the previous stage
         command: /package-testing/scripts/log-warning-check.sh version-check.log
@@ -173,7 +176,11 @@
           msg: Failing the further tasks due to issues in the previous task.
 
   - name: check that Percona Server {{ pro }} package versions are correct
-    command: /package-testing/package_check.sh ps84 {{ pro }}
+    command: >
+      python3 -m pytest -v /package-testing/pytest-tests/test_package.py
+      --product ps84 {{ '--pro' if pro == 'pro' else '' }}
+    args:
+      chdir: /package-testing/pytest-tests
 
   - name: check telemetry (enabled)
     command: /package-testing/check_telemetry.sh ps -e
