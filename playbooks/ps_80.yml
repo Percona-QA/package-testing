@@ -144,29 +144,72 @@
     when: ansible_os_family == "RedHat"
 
   - name: Handle check that Percona Server version is correct
-    block: 
-      - name: Run the version_check.sh script {{ pro }}
-        shell: /package-testing/version_check.sh ps80 {{ pro }} > version-check.log 2>&1
+    block:
+      - name: Run the version check for Percona Server 8.0 {{ pro }}
+        # pipefail + tee: output goes to BOTH version-check.log (for the warning
+        # check / rescue) and the task's own stdout, so a failure is shown inline
+        # on this task without having to open the rescue. -ra appends a summary
+        # listing every FAILED/SKIPPED with its reason.
+        shell: |
+          set -o pipefail
+          python3 -m pytest -v -ra --tb=short --no-header \
+            --junit-xml=/package-testing/ps80-version-junit.xml \
+            -o junit_suite_name=ps80-version \
+            /package-testing/pytest-tests/test_version.py \
+            --product ps80 {{ '--pro' if pro == 'pro' else '' }} 2>&1 | tee version-check.log
+        args:
+          executable: /bin/bash
+        register: version_result
 
       - name: Log check for warnings in the previous stage
         command: /package-testing/scripts/log-warning-check.sh version-check.log
         when: (lookup('env', 'check_warnings') == "yes")
 
     rescue:
-      - name: Fetch the output of the version_check.sh logfile on the script failure
-        command: cat "version-check.log"
-        register: versioncheckoutput
-
-      - name: Display the fetched output of the version_check.log logfile
-        debug:
-          msg: "Version check output: {{ versioncheckoutput.stdout }}"
-
       - name: Fail the task due to previous issues
         fail:
           msg: Failing the further tasks due to issues in the previous task.
 
+    always:
+      # Show the pytest results on EVERY run (pass or fail), not just failures.
+      - name: Show the version check results
+        debug:
+          var: version_result.stdout_lines
+        when: version_result is defined
+
+      # Pull the per-check JUnit report back so Jenkins can publish it as a
+      # test-result tree (one node per pytest check). Runs even on failure.
+      - name: Retrieve the version-check JUnit report
+        fetch:
+          src: /package-testing/ps80-version-junit.xml
+          dest: ./
+          flat: true
+        ignore_errors: true
+
   - name: check that Percona Server {{ pro }} package versions are correct
-    command: /package-testing/package_check.sh ps80 {{ pro }}
+    block:
+      - name: Run the package check for Percona Server 8.0 {{ pro }}
+        # -ra appends a summary of every FAILED check with its reason.
+        command: >
+          python3 -m pytest -v -ra --tb=short --no-header
+          --junit-xml=/package-testing/ps80-package-junit.xml
+          -o junit_suite_name=ps80-package
+          /package-testing/pytest-tests/test_package.py
+          --product ps80 {{ '--pro' if pro == 'pro' else '' }}
+        register: package_result
+    always:
+      # Show the pytest results on EVERY run (pass or fail).
+      - name: Show the package check results
+        debug:
+          var: package_result.stdout_lines
+        when: package_result is defined
+
+      - name: Retrieve the package-check JUnit report
+        fetch:
+          src: /package-testing/ps80-package-junit.xml
+          dest: ./
+          flat: true
+        ignore_errors: true
 
 # Bookworm does not support fips mode out of the box. It requires opennsl module rebuid. So we skip fips mode enabling for bookworm.
 #  - name: include tasks for checking FIPS mode
