@@ -340,7 +340,8 @@
 
   - name: install pytest via pip
     pip:
-      name: pytest
+      # version bound lives in pytest-tests/requirements.txt (see note there)
+      requirements: /package-testing/pytest-tests/requirements.txt
       executable: pip3
       extra_args: "{{ '--break-system-packages' if pep668_marker.stdout == 'yes' else omit }}"
 

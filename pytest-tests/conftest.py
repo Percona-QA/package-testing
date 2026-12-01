@@ -11,6 +11,58 @@ import os
 import pytest
 
 from common import detect_connection, detect_mongo_version, detect_mysql_version, is_rhel10 as _is_rhel10
+from versions import spec as _spec
+
+
+def pytest_addoption(parser):
+    """CLI options that replace the positional args of version_check.sh.
+
+    Old:  ./version_check.sh ps84 pro
+    New:  pytest --product ps84 --pro
+    """
+    parser.addoption("--product", action="store", default=os.getenv("PRODUCT"),
+                     help="product under test, e.g. ps84, pxc97, pxb80, pt")
+    parser.addoption("--pro", action="store_true", default=False,
+                     help="the installed build is a Pro build")
+
+
+def pytest_collection_modifyitems(config, items):
+    """Keep only the tests for the product's family, so output is scoped.
+
+    Without this, ``--product ps84`` collects all ~70 tests and skips the ~60
+    that belong to other product families, burying the few that matter. Here we
+    deselect the other families outright (tests are named ``test_<family>_*``).
+    Within-family skips (tokudb, pro, mysql-shell) are kept — those are
+    informative.
+    """
+    product = config.getoption("--product")
+    if not product:
+        return
+    try:
+        family = _spec(product)["family"]
+    except Exception:
+        return
+    prefix = "test_{}_".format(family)
+    selected, deselected = [], []
+    for item in items:
+        (selected if item.name.startswith(prefix) else deselected).append(item)
+    if deselected:
+        config.hook.pytest_deselected(items=deselected)
+        items[:] = selected
+
+
+@pytest.fixture(scope="session")
+def product(request):
+    value = request.config.getoption("--product")
+    if not value:
+        pytest.skip("no --product given")
+    return value
+
+
+@pytest.fixture(scope="session")
+def spec(request, product):
+    """Resolved version/revision/... for the product under test."""
+    return _spec(product, pro=request.config.getoption("--pro"))
 
 
 @pytest.fixture(scope="session")
