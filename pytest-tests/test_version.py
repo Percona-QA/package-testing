@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Pytest port of ``version_check.sh``.
+
+Each invocation targets ONE product, exactly like the old script::
+
+    pytest test_version.py --product ps84
+    pytest test_version.py --product ps84 --pro
+    pytest test_version.py --product pxc97
+    pytest test_version.py --product pt
+
+Tests for families other than the one under test skip themselves, so output is
+scoped to the product you asked for. The per-product value lookup that used to
+be a 150-line if/elif now lives in versions.py; what remains here is just the
+checks, written once per family.
+"""
+import os
+
+import pytest
+
+from common import sh, sql_result
+
+
+def _require(spec, family):
+    if spec["family"] != family:
+        pytest.skip("--product is {}, not a {} product".format(spec["product"], family))
+
+
+# ===========================================================================
+# Percona Server  (version_check.sh lines 176-228)
+# ===========================================================================
+@pytest.mark.parametrize("var", ["@@INNODB_VERSION", "@@VERSION"])
+def test_ps_reported_version(spec, connection, var):
+    _require(spec, "ps")
+    out = sql_result(connection, "SELECT {}".format(var)).output
+    assert spec["version"] in out, "{} was {!r}, expected {}".format(var, out, spec["version"])
+
+
+def test_ps_tokudb_version(spec, connection):
+    _require(spec, "ps")
+    if not spec["tokudb"]:
+        pytest.skip("no tokudb on this product")
+    out = sql_result(connection, "SELECT @@TOKUDB_VERSION").output
+    assert spec["version"] in out
+
+
+def test_ps_version_comment(spec, connection):
+    _require(spec, "ps")
+    comment = sql_result(connection, "SELECT @@VERSION_COMMENT").output
+    assert spec["revision"] in comment, "revision {} missing from {!r}".format(spec["revision"], comment)
+    assert spec["release"] in comment, "release {} missing from {!r}".format(spec["release"], comment)
+
+
+def test_ps_pro_branding(spec, connection):
+    _require(spec, "ps")
+    if not spec["pro"]:
+        pytest.skip("not a Pro build")
+    marker = "Percona Server Pro (GPL)"
+    assert marker in sql_result(connection, "SELECT @@VERSION_COMMENT").output
+    assert marker in sh("mysql --version").output
+
+
+def test_ps_mysql_shell_version(spec):
+    _require(spec, "ps")
+    if not spec["mysql_shell"]:
+        pytest.skip("mysql-shell not expected for this product")
+    if os.getenv("install_mysql_shell", "yes") == "no":
+        pytest.skip("mysql-shell install disabled via $install_mysql_shell")
+    assert spec["version"] in sh("mysqlsh --version").output
+
+
+# ===========================================================================
+# Percona XtraDB Cluster  (version_check.sh lines 230-253)
+# ===========================================================================
+@pytest.mark.parametrize("var", ["@@INNODB_VERSION", "@@VERSION"])
+def test_pxc_reported_version(spec, connection, var):
+    _require(spec, "pxc")
+    expected = "{}-{}".format(spec["version"], spec["innodb"])  # bash: ${version}-${innodb_ver}
+    assert expected in sql_result(connection, "SELECT {}".format(var)).output
+
+
+def test_pxc_version_comment(spec, connection):
+    _require(spec, "pxc")
+    comment = sql_result(connection, "SELECT @@VERSION_COMMENT").output
+    assert spec["revision"] in comment
+    assert "rel{}".format(spec["innodb"]) in comment
+    assert spec["release"] in comment
+
+
+def test_pxc_wsrep_provider_version(spec, connection):
+    _require(spec, "pxc")
+    status = sql_result(connection, "SHOW STATUS LIKE 'wsrep_provider_version'").output
+    assert spec["wsrep"] in status
+
+
+# ===========================================================================
+# Percona XtraBackup  (version_check.sh lines 307-332)
+# ===========================================================================
+def test_pxb_binary_versions(spec):
+    _require(spec, "pxb")
+    for binary in spec["binaries"]:
+        out = sh("{} --version 2>&1".format(binary)).output
+        assert spec["version"] in out, "{}: {!r} (want {})".format(binary, out, spec["version"])
+
+
+def test_pxb_pro_branding(spec):
+    _require(spec, "pxb")
+    if not spec["pro"]:
+        pytest.skip("not a Pro build")
+    assert "pro" in sh("xtrabackup --version 2>&1").output.lower()
+
+
+# ===========================================================================
+# Percona Toolkit  (version_check.sh lines 255-284)
+# ===========================================================================
+def _pt_binaries():
+    pt_dir = os.getenv("PACKAGE_TESTING_DIR", "/package-testing")
+    try:
+        with open(os.path.join(pt_dir, "pt")) as f:
+            return [line.strip() for line in f if line.strip()]
+    except OSError:
+        return []
+
+
+@pytest.mark.parametrize("binary", _pt_binaries() or ["<pt-file-missing>"])
+def test_pt_binary_version(spec, binary):
+    _require(spec, "pt")
+    if binary == "<pt-file-missing>":
+        pytest.fail("could not read the pt binary-list file")
+    upstream = spec["version"].split("-", 1)[0]  # bash: ${PT_VER%-*}
+    out = sh("{} --version".format(binary)).output
+    assert upstream in out, "{} --version was {!r}, expected {}".format(binary, out, upstream)
+
+
+def test_pt_package_version(spec):
+    _require(spec, "pt")
+    pkg_version = spec["version"]  # bash pkg_version = full PT_VER
+    if sh("command -v dpkg").returncode == 0:
+        installed = sh("dpkg-query -W -f='${Version}' percona-toolkit").output
+    elif sh("command -v rpm").returncode == 0:
+        installed = sh("rpm -q --qf '%{VERSION}-%{RELEASE}' percona-toolkit").output
+    else:
+        pytest.fail("neither dpkg nor rpm found")
+    assert pkg_version in installed, "package was {!r}, expected {}".format(installed, pkg_version)
+
+
+# ===========================================================================
+# PMM / PMM2  (version_check.sh lines 286-305)
+# ===========================================================================
+def test_pmm_version(spec):
+    _require(spec, "pmm")
+    assert spec["version"] in sh("pmm-admin --version 2>&1").output
+
+
+def test_pmm2_version(spec):
+    _require(spec, "pmm2")
+    assert spec["version"] in sh("pmm-admin --version 2>&1").output
+    # bash then runs the client-upgrade smoke script
+    assert sh("./check_pmm2_client_upgrade.sh {}".format(spec["version"])).returncode == 0
+
+
+# ===========================================================================
+# ProxySQL  (version_check.sh lines 335-359)
+# ===========================================================================
+def test_proxysql_binary_versions(spec):
+    _require(spec, "proxysql")
+    for binary in spec["binaries"]:
+        # non-proxysql binaries report just X.Y.Z (strip the -percona-N suffix)
+        version = spec["version"] if binary == "proxysql" else spec["version"].split("-", 1)[0]
+        assert version in sh("{} --version 2>&1".format(binary)).output
+
+
+# ===========================================================================
+# sysbench  (version_check.sh lines 361-368)
+# ===========================================================================
+def test_sysbench_version(spec):
+    _require(spec, "sysbench")
+    assert spec["version"] in sh("sysbench --version 2>&1").output
+
+
+# ===========================================================================
+# PBM  (version_check.sh lines 370-388)
+# ===========================================================================
+@pytest.mark.parametrize("cmd", ["pbm-coordinator --version 2>&1", "pbmctl version 2>&1"])
+def test_pbm_version_and_revision(spec, cmd):
+    _require(spec, "pbm")
+    out = sh(cmd).output
+    assert spec["version"] in out, "{}: version {!r}".format(cmd, out)
+    assert spec["revision"] in out, "{}: revision {!r}".format(cmd, out)
+
+
+# ===========================================================================
+# PSMDB  (version_check.sh lines 390-404)
+# ===========================================================================
+_PSMDB_BINARIES = ["mongo", "mongod", "mongos", "bsondump", "mongoexport",
+                   "mongofiles", "mongoimport", "mongorestore", "mongotop", "mongostat"]
+
+
+@pytest.mark.parametrize("binary", _PSMDB_BINARIES)
+def test_psmdb_binary_version(spec, binary):
+    _require(spec, "psmdb")
+    first_line = sh("{} --version".format(binary)).output.splitlines()[0]
+    assert spec["version"] in first_line, "{}: {!r}".format(binary, first_line)

@@ -20,6 +20,38 @@ Explanation of files:
 * `common.py` - shared subprocess helper and version/connection detection
 * `conftest.py` - shared pytest fixtures
 
+### Version / package checks (port of `version_check.sh` + `package_check.sh`)
+
+* `versions.py` - single source of truth: parses the repo's `VERSIONS` file and
+  maps each product (ps84, pxc97, pxb80, pt, ...) to its version data in the
+  `PRODUCTS` table. Replaces the giant `if/elif` value-picking blocks.
+* `pkg_helpers.py` - OS / package-manager probing (rpm vs deb, CentOS major
+  version, arch, Amazon/SLES) used by the package checks.
+* `test_version.py` - port of `version_check.sh` (reported `@@VERSION`,
+  `@@VERSION_COMMENT`, wsrep, binary `--version`, ...).
+* `test_package.py` - port of `package_check.sh` (installed-package assertions).
+
+Each run targets ONE product; tests for other families skip themselves:
+
+```bash
+python3 -m pytest test_version.py --product ps84          # Percona Server 8.4
+python3 -m pytest test_version.py --product ps84 --pro    # Pro build
+python3 -m pytest test_package.py --product pxc97         # PXC 9.7 packages
+python3 -m pytest test_version.py --product pt            # Percona Toolkit
+```
+
+To migrate a playbook, swap the shell call:
+
+```yaml
+# before
+shell: /package-testing/version_check.sh ps84 {{ pro }} > version-check.log 2>&1
+# after (pytest exits non-zero on failure, so register/failed_when still work)
+shell: >
+  cd /package-testing/pytest-tests &&
+  python3 -m pytest -v test_version.py --product ps84 {{ '--pro' if pro == 'pro' else '' }}
+  > version-check.log 2>&1
+```
+
 Environment variables for testrun customization (if not specified defaults are used):
 * `CONNECTION` - specify a way for mysql client to connect and authorize to mysqld, example: `export CONNECTION="-S/run/mysqld/mysqld.sock"`
 * `PS_ADMIN_BIN` - specify full path to ps-admin script, example: `export PS_ADMIN_BIN="/usr/bin/ps-admin"`

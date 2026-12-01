@@ -11,6 +11,33 @@ import os
 import pytest
 
 from common import detect_connection, detect_mongo_version, detect_mysql_version, is_rhel10 as _is_rhel10
+from versions import spec as _spec
+
+
+def pytest_addoption(parser):
+    """CLI options that replace the positional args of version_check.sh.
+
+    Old:  ./version_check.sh ps84 pro
+    New:  pytest --product ps84 --pro
+    """
+    parser.addoption("--product", action="store", default=os.getenv("PRODUCT"),
+                     help="product under test, e.g. ps84, pxc97, pxb80, pt")
+    parser.addoption("--pro", action="store_true", default=False,
+                     help="the installed build is a Pro build")
+
+
+@pytest.fixture(scope="session")
+def product(request):
+    value = request.config.getoption("--product")
+    if not value:
+        pytest.skip("no --product given")
+    return value
+
+
+@pytest.fixture(scope="session")
+def spec(request, product):
+    """Resolved version/revision/... for the product under test."""
+    return _spec(product, pro=request.config.getoption("--pro"))
 
 
 @pytest.fixture(scope="session")
