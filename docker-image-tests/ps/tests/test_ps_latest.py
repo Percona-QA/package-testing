@@ -19,11 +19,16 @@ def host():
 @pytest.mark.skipif(ps_version_major == "5.7", reason="Skipping tests for 5.7")
 @pytest.mark.skipif(docker_acc == "perconalab", reason="Skipping tests in 'testing' repo")
 @pytest.mark.skipif(re.match(r'^8\.[1-9]$', ps_version_major), reason="Skipping latest tests for innovation release")
+@pytest.mark.skipif(re.match(r'^9\.', ps_version_major), reason="Skipping latest tests for 9.x: the 'latest' tag still points to 8.4")
 class TestMysqlEnvironment:
     @pytest.mark.parametrize("pkg_name", ps_packages)
     def test_packages(self, host, pkg_name):
         assert host.package(pkg_name).is_installed
-        assert host.package(pkg_name).version == ps_version_upstream
+        if pkg_name == 'percona-mysql-shell':
+            # percona-mysql-shell versions independently of the PS server package
+            assert host.package(pkg_name).version == pshell_version
+        else:
+            assert host.package(pkg_name).version == ps_version_upstream
     @pytest.mark.skipif(ps_version_major == "5.7", reason="Skipping tests for 5.7")
     @pytest.mark.skipif(docker_acc == "perconalab", reason="Skipping tests in 'testing' repo")
     def test_binaries_version(self, host):
