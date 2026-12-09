@@ -1,1 +1,6 @@
-pytest
+# Bounded range, NOT an exact pin: targets span RHEL 8 (system Python 3.6, which
+# caps pytest at 7.0.x) through el10/Ubuntu (Python 3.12, pytest 8.x). pip picks
+# the newest compatible version per host. The <9.0 ceiling blocks a surprise
+# pytest 9 major from changing behavior mid release-cycle.
+# If el7/el8 (py3.6) support is dropped, raise the floor to pytest>=8.0,<9.0.
+pytest>=7.0,<9.0
