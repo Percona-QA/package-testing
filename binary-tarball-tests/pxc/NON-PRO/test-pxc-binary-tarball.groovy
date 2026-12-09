@@ -114,7 +114,7 @@ pipeline {
                                   MINIMAL="-minimal"
                                 fi
                                 case "${PXC_VERSION}" in
-                                  9.7.*) GLIBC="2.41" ;;
+                                  8.4.*) GLIBC="2.41" ;;
                                   *)     GLIBC="2.39" ;;
                                 esac
                                 if [ "${EOL}" = "yes" ]; then
@@ -193,7 +193,7 @@ pipeline {
                                   MINIMAL="-minimal"
                                 fi
                                 case "${PXC_VERSION}" in
-                                  9.7.*) GLIBC="2.41" ;;
+                                  8.4.*) GLIBC="2.41" ;;
                                   *)     GLIBC="2.39" ;;
                                 esac
                                 if [ "${EOL}" = "yes" ]; then
