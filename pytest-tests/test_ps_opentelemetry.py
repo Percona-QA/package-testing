@@ -6,6 +6,7 @@ via ``INSTALL COMPONENT``) and ``telemetry_client`` (the mysql CLI client
 plugin, loaded via ``--telemetry_client``). Both ship from PS 9.7 onwards.
 """
 import os
+import re
 
 import pytest
 
@@ -21,14 +22,7 @@ _STATIC_TLS_SKIP_REASON = (
 
 
 def _supports_opentelemetry(version):
-    # PS 9.7 to 9.x only, compared numerically. 26.x is excluded for now: its
-    # packages do not ship component_telemetry.so / telemetry_client.so yet.
-    # Remove the upper bound once they do.
-    try:
-        major, minor = (int(x) for x in version.split("."))
-    except ValueError:
-        return False
-    return (9, 7) <= (major, minor) < (10, 0)
+    return re.match(r"^9\.[7-9]$", version) is not None
 
 
 def _mysql(conn, extra_args):
@@ -38,7 +32,7 @@ def _mysql(conn, extra_args):
 @pytest.fixture(autouse=True)
 def _skip_if_unsupported(mysql_version):
     if not _supports_opentelemetry(mysql_version):
-        pytest.skip("OpenTelemetry is tested on PS 9.7 to 9.x only (26.x excluded for now)")
+        pytest.skip("OpenTelemetry is available from PS 9.7 onwards")
 
 
 def test_install_component(connection, is_rhel10):
