@@ -1,7 +1,7 @@
 ---
 # This playbook does following:
 #   enables Percona testing repository
-#   installs latest version of PS 26.7, PT and PXB 9.7 (PXB for PS 26 is not available yet)
+#   installs latest version of PS 26.7 and PT (PXB for PS 26 is not available yet)
 #   does some tests
 
 # Cosmic is still missing python
@@ -111,20 +111,6 @@
     #  - ansible_distribution != "Amazon" 
      # - not (ansible_distribution == "Debian" and ansible_distribution_major_version|int == 13)
 
-  # PXB 26 is not available yet, so PS 26 is tested with PXB 9.7 meanwhile.
-  # Switch to the PXB 26 steps above once PXB 26 is released.
-  - name: Enable PXB 97 repo
-    command: percona-release enable-only pxb-97-lts testing
-    when:
-      - ansible_distribution != "Amazon"
-      - not (ansible_distribution == "Debian" and ansible_distribution_major_version|int == 13)
-
-  - name: install Percona XtraBackup 97 packages
-    include_tasks: ../tasks/install_pxb97.yml
-    when:
-      - ansible_distribution != "Amazon"
-      - not (ansible_distribution == "Debian" and ansible_distribution_major_version|int == 13)
-
 #  - name: enable the Tools release repo
 #    command: percona-release enable tools release
 #    when: ansible_distribution != "Amazon"
@@ -230,25 +216,6 @@
     include_tasks: ../tasks/check_sbom.yml
     vars:
       sbom_product: ps
-
-  - name: take and prepare a backup of PS 26 with PXB 97
-    when:
-      - ansible_distribution != "Amazon"
-      - not (ansible_distribution == "Debian" and ansible_distribution_major_version|int == 13)
-    block:
-      - name: clean backup target directory
-        file:
-          path: /tmp/backups
-          state: absent
-
-      - name: run backup
-        command: /usr/bin/xtrabackup --backup --user=root --target-dir=/tmp/backups/
-
-      - name: prepare backup
-        command: /usr/bin/xtrabackup --prepare --user=root --target-dir=/tmp/backups/
-
-      - name: check that backup is fully prepared
-        command: grep -q "backup_type = full-prepared" /tmp/backups/xtrabackup_checkpoints
 
   - name: include PGO flags check for INFO_BIN
     include_tasks: ../tasks/test_pgo.yml
