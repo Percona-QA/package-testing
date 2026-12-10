@@ -98,7 +98,8 @@ def _ps_expected_packages(spec):
         packages += ["percona-server-rocksdb-{}".format(maj_dot), "percona-server-tokudb-{}".format(maj_dot)]
     else:
         packages.append("percona-server-rocksdb")
-        if modern:
+        # PS 8.0 does not ship percona-server-js (same rule as the RPM branch).
+        if modern and product != "ps80":
             packages.append("percona-server-js")
     return [(package, version) for package in packages]
 
