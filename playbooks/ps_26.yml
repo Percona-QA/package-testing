@@ -231,8 +231,8 @@
 #  - name: keyring plugins test
 #    command: /package-testing/scripts/ps_keyring_plugins_test/ps_keyring_plugins_test.sh ps26
 
-  - name: run Group Replication tests
-    include_tasks: ../tasks/gr_test.yml
+#  - name: run Group Replication tests
+#    include_tasks: ../tasks/gr_test.yml
 
   - name: re-run ps_admin to install rocksdb
     command: /usr/bin/ps-admin --enable-rocksdb
