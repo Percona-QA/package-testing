@@ -21,13 +21,14 @@ _STATIC_TLS_SKIP_REASON = (
 
 
 def _supports_opentelemetry(version):
-    # PS 9.7 or newer, including the 26.x releases: compare numerically so a
-    # new major version does not silently skip every test here.
+    # PS 9.7 to 9.x only, compared numerically. 26.x is excluded for now: its
+    # packages do not ship component_telemetry.so / telemetry_client.so yet.
+    # Remove the upper bound once they do.
     try:
         major, minor = (int(x) for x in version.split("."))
     except ValueError:
         return False
-    return (major, minor) >= (9, 7)
+    return (9, 7) <= (major, minor) < (10, 0)
 
 
 def _mysql(conn, extra_args):
@@ -37,7 +38,7 @@ def _mysql(conn, extra_args):
 @pytest.fixture(autouse=True)
 def _skip_if_unsupported(mysql_version):
     if not _supports_opentelemetry(mysql_version):
-        pytest.skip("OpenTelemetry is available from PS 9.7 onwards (including 26.x)")
+        pytest.skip("OpenTelemetry is tested on PS 9.7 to 9.x only (26.x excluded for now)")
 
 
 def test_install_component(connection, is_rhel10):
