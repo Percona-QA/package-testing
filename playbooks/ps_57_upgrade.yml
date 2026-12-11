@@ -189,11 +189,73 @@
   - name: restart mysql service
     service: name=mysql state=restarted
 
-  - name: check that Percona Server version is correct
-    command: /package-testing/version_check.sh ps57
+  - name: Handle check that Percona Server version is correct
+    block:
+      - name: Run the version check for Percona Server 5.7
+        # pipefail + tee: output goes to BOTH version-check.log (for the warning
+        # check / rescue) and the task's own stdout, so a failure is shown inline
+        # on this task without having to open the rescue. -ra appends a summary
+        # listing every FAILED/SKIPPED with its reason.
+        shell: |
+          set -o pipefail
+          python3 -m pytest -v -ra --tb=short --no-header \
+            --junit-xml=/package-testing/ps57-version-junit.xml \
+            -o junit_suite_name=ps57-version \
+            /package-testing/pytest-tests/test_version.py \
+            --product ps57 2>&1 | tee version-check.log
+        args:
+          executable: /bin/bash
+        register: version_result
+
+      - name: Log check for warnings in the previous stage
+        command: /package-testing/scripts/log-warning-check.sh version-check.log
+        when: (lookup('env', 'check_warnings') == "yes")
+
+    rescue:
+      - name: Fail the task due to previous issues
+        fail:
+          msg: Failing the further tasks due to issues in the previous task.
+
+    always:
+      # Show the pytest results on EVERY run (pass or fail), not just failures.
+      - name: Show the version check results
+        debug:
+          var: version_result.stdout_lines
+        when: version_result is defined
+
+      # Pull the per-check JUnit report back so Jenkins can publish it as a
+      # test-result tree (one node per pytest check). Runs even on failure.
+      - name: Retrieve the version-check JUnit report
+        fetch:
+          src: /package-testing/ps57-version-junit.xml
+          dest: ./
+          flat: true
+        ignore_errors: true
 
   - name: check that Percona Server package versions are correct
-    command: /package-testing/package_check.sh ps57
+    block:
+      - name: Run the package check for Percona Server 5.7
+        # -ra appends a summary of every FAILED check with its reason.
+        command: >
+          python3 -m pytest -v -ra --tb=short --no-header
+          --junit-xml=/package-testing/ps57-package-junit.xml
+          -o junit_suite_name=ps57-package
+          /package-testing/pytest-tests/test_package.py
+          --product ps57
+        register: package_result
+    always:
+      # Show the pytest results on EVERY run (pass or fail).
+      - name: Show the package check results
+        debug:
+          var: package_result.stdout_lines
+        when: package_result is defined
+
+      - name: Retrieve the package-check JUnit report
+        fetch:
+          src: /package-testing/ps57-package-junit.xml
+          dest: ./
+          flat: true
+        ignore_errors: true
 
 # - name: check that Percona Toolkit version is correct
 #   command: /package-testing/version_check.sh pt

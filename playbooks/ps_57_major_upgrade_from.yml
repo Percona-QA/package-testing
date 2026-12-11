@@ -134,13 +134,75 @@
   - name: re-run ps_admin to install rocksdb
     command: /usr/bin/ps-admin --enable-rocksdb
 
-  - name: check that Percona Server version is correct
-    command: /package-testing/version_check.sh ps57
+  # PS 5.7 is installed here without TokuDB (it is being prepared for the 8.0
+  # upgrade, and 8.0 has no TokuDB), so --no-tokudb skips the tokudb checks.
+  - name: Handle check that Percona Server version is correct
+    block:
+      - name: Run the version check for Percona Server 5.7
+        # pipefail + tee: output goes to BOTH version-check.log (for the warning
+        # check / rescue) and the task's own stdout, so a failure is shown inline
+        # on this task without having to open the rescue. -ra appends a summary
+        # listing every FAILED/SKIPPED with its reason.
+        shell: |
+          set -o pipefail
+          python3 -m pytest -v -ra --tb=short --no-header \
+            --junit-xml=/package-testing/ps57-version-junit.xml \
+            -o junit_suite_name=ps57-version \
+            /package-testing/pytest-tests/test_version.py \
+            --product ps57 --no-tokudb 2>&1 | tee version-check.log
+        args:
+          executable: /bin/bash
+        register: version_result
+
+      - name: Log check for warnings in the previous stage
+        command: /package-testing/scripts/log-warning-check.sh version-check.log
+        when: (lookup('env', 'check_warnings') == "yes")
+
+    rescue:
+      - name: Fail the task due to previous issues
+        fail:
+          msg: Failing the further tasks due to issues in the previous task.
+
+    always:
+      # Show the pytest results on EVERY run (pass or fail), not just failures.
+      - name: Show the version check results
+        debug:
+          var: version_result.stdout_lines
+        when: version_result is defined
+
+      # Pull the per-check JUnit report back so Jenkins can publish it as a
+      # test-result tree (one node per pytest check). Runs even on failure.
+      - name: Retrieve the version-check JUnit report
+        fetch:
+          src: /package-testing/ps57-version-junit.xml
+          dest: ./
+          flat: true
+        ignore_errors: true
 
   - name: check that Percona Server package versions are correct
-    command: /package-testing/package_check.sh ps57
-    environment:
-      ps57_tokudb: "no"
+    block:
+      - name: Run the package check for Percona Server 5.7
+        # -ra appends a summary of every FAILED check with its reason.
+        command: >
+          python3 -m pytest -v -ra --tb=short --no-header
+          --junit-xml=/package-testing/ps57-package-junit.xml
+          -o junit_suite_name=ps57-package
+          /package-testing/pytest-tests/test_package.py
+          --product ps57 --no-tokudb
+        register: package_result
+    always:
+      # Show the pytest results on EVERY run (pass or fail).
+      - name: Show the package check results
+        debug:
+          var: package_result.stdout_lines
+        when: package_result is defined
+
+      - name: Retrieve the package-check JUnit report
+        fetch:
+          src: /package-testing/ps57-package-junit.xml
+          dest: ./
+          flat: true
+        ignore_errors: true
 
 # - name: check that sysbench version is correct
 #   command: /package-testing/version_check.sh sysbench
@@ -270,13 +332,35 @@
     #  - name: check that Percona Server version is correct
     #    command: /package-testing/version_check.sh ps80
 
-  - name: check that Percona Server package versions are correct
-    command: /package-testing/package_check.sh ps80
+  - name: check that Percona Server 8.0 package versions are correct
     when:
        - not (ansible_distribution == "Debian" and ansible_distribution_major_version == "10")
        - not (ansible_distribution == "CentOS" and ansible_distribution_major_version == "7")
        - not (ansible_distribution == "Amazon" and ansible_distribution_major_version == "2")
        - not (ansible_distribution == "Ubuntu" and ansible_distribution_release == "bionic")
+    block:
+      - name: Run the package check for Percona Server 8.0
+        # -ra appends a summary of every FAILED check with its reason.
+        command: >
+          python3 -m pytest -v -ra --tb=short --no-header
+          --junit-xml=/package-testing/ps80-package-junit.xml
+          -o junit_suite_name=ps80-package
+          /package-testing/pytest-tests/test_package.py
+          --product ps80
+        register: ps80_package_result
+    always:
+      # Show the pytest results on EVERY run (pass or fail).
+      - name: Show the PS 8.0 package check results
+        debug:
+          var: ps80_package_result.stdout_lines
+        when: ps80_package_result is defined
+
+      - name: Retrieve the PS 8.0 package-check JUnit report
+        fetch:
+          src: /package-testing/ps80-package-junit.xml
+          dest: ./
+          flat: true
+        ignore_errors: true
 
 
   - name: keyring plugins test

@@ -44,7 +44,7 @@ def _maj_dotted(product):
 # ===========================================================================
 # Percona Server  (package_check.sh lines 162-279)
 # ===========================================================================
-def _ps_expected_packages(spec):
+def _ps_expected_packages(spec, no_tokudb=False):
     """Build the ``[(package, version), ...]`` list expected for this ps product+OS.
 
     This is the authoritative package list package_check.sh iterated over. It is
@@ -69,7 +69,8 @@ def _ps_expected_packages(spec):
             base = ["server", "test", "devel", "shared", "client"]
             packages = ["{}-{}-{}".format(name, p, maj) for p in base]
             packages += ["Percona-Server-rocksdb-{}".format(maj)]
-            packages += ["Percona-Server-tokudb-{}".format(maj)]
+            if not no_tokudb:  # major-upgrade installs 5.7 without tokudb
+                packages += ["Percona-Server-tokudb-{}".format(maj)]
         else:  # ps80 / ps8[3-9] / ps9x / ps2x  (lowercase percona-server)
             name = "percona-server"
             base = ["server", "test", "devel", "shared", "client"]
@@ -95,7 +96,9 @@ def _ps_expected_packages(spec):
     if product == "ps56":
         packages.append("percona-server-tokudb-{}".format(maj_dot))
     elif product == "ps57":
-        packages += ["percona-server-rocksdb-{}".format(maj_dot), "percona-server-tokudb-{}".format(maj_dot)]
+        packages += ["percona-server-rocksdb-{}".format(maj_dot)]
+        if not no_tokudb:  # major-upgrade installs 5.7 without tokudb
+            packages += ["percona-server-tokudb-{}".format(maj_dot)]
     else:
         packages.append("percona-server-rocksdb")
         # PS 8.0 does not ship percona-server-js (same rule as the RPM branch).
@@ -123,7 +126,7 @@ def pytest_generate_tests(metafunc):
     if not spec or spec["family"] != "ps":
         metafunc.parametrize("ps_package", [], ids=[])
         return
-    pairs = _ps_expected_packages(spec)
+    pairs = _ps_expected_packages(spec, no_tokudb=metafunc.config.getoption("--no-tokudb"))
     # Put the version in the id so it shows on PASSED lines too, e.g.
     # ``test_ps_packages[percona-server-server 9.7.4-4] PASSED``.
     ids = ["{} {}".format(pkg, ver).rstrip() for pkg, ver in pairs]

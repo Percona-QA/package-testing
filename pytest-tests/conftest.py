@@ -24,6 +24,12 @@ def pytest_addoption(parser):
                      help="product under test, e.g. ps84, pxc97, pxb80, pt")
     parser.addoption("--pro", action="store_true", default=False,
                      help="the installed build is a Pro build")
+    # Replaces the old `ps57_tokudb=no` environment flag used by the major-upgrade
+    # playbooks, where PS 5.7 is installed without TokuDB (e.g. before upgrading to
+    # 8.0, which has no TokuDB). Drops the tokudb package/version checks.
+    parser.addoption("--no-tokudb", action="store_true",
+                     default=os.getenv("ps57_tokudb", "") == "no",
+                     help="the installed build has no TokuDB (skip tokudb checks)")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -63,6 +69,12 @@ def product(request):
 def spec(request, product):
     """Resolved version/revision/... for the product under test."""
     return _spec(product, pro=request.config.getoption("--pro"))
+
+
+@pytest.fixture(scope="session")
+def no_tokudb(request):
+    """True when the build under test has no TokuDB (``--no-tokudb``)."""
+    return request.config.getoption("--no-tokudb")
 
 
 @pytest.fixture(scope="session")

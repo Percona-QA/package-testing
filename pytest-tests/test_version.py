@@ -75,9 +75,9 @@ def test_ps_reported_version(spec, connection, ps_var):
     assert spec["version"] in out, "{} was {!r}, expected {}".format(ps_var, out, spec["version"])
 
 
-def test_ps_tokudb_version(spec, connection):
+def test_ps_tokudb_version(spec, connection, no_tokudb):
     _require(spec, "ps")
-    if not spec["tokudb"]:
+    if not spec["tokudb"] or no_tokudb:
         pytest.skip("no tokudb on this product")
     out = sql_result(connection, "SELECT @@TOKUDB_VERSION").output
     assert spec["version"] in out
