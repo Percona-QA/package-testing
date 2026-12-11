@@ -44,7 +44,7 @@ def _maj_dotted(product):
 # ===========================================================================
 # Percona Server  (package_check.sh lines 162-279)
 # ===========================================================================
-def _ps_expected_packages(spec):
+def _ps_expected_packages(spec, no_tokudb=False):
     """Build the ``[(package, version), ...]`` list expected for this ps product+OS.
 
     This is the authoritative package list package_check.sh iterated over. It is
@@ -69,7 +69,8 @@ def _ps_expected_packages(spec):
             base = ["server", "test", "devel", "shared", "client"]
             packages = ["{}-{}-{}".format(name, p, maj) for p in base]
             packages += ["Percona-Server-rocksdb-{}".format(maj)]
-            packages += ["Percona-Server-tokudb-{}".format(maj)]
+            if not no_tokudb:  # major-upgrade installs 5.7 without tokudb
+                packages += ["Percona-Server-tokudb-{}".format(maj)]
         else:  # ps80 / ps8[3-9] / ps9x / ps2x  (lowercase percona-server)
             name = "percona-server"
             base = ["server", "test", "devel", "shared", "client"]
@@ -95,7 +96,9 @@ def _ps_expected_packages(spec):
     if product == "ps56":
         packages.append("percona-server-tokudb-{}".format(maj_dot))
     elif product == "ps57":
-        packages += ["percona-server-rocksdb-{}".format(maj_dot), "percona-server-tokudb-{}".format(maj_dot)]
+        packages += ["percona-server-rocksdb-{}".format(maj_dot)]
+        if not no_tokudb:  # major-upgrade installs 5.7 without tokudb
+            packages += ["percona-server-tokudb-{}".format(maj_dot)]
     else:
         packages.append("percona-server-rocksdb")
         # PS 8.0 does not ship percona-server-js (same rule as the RPM branch).
@@ -123,7 +126,7 @@ def pytest_generate_tests(metafunc):
     if not spec or spec["family"] != "ps":
         metafunc.parametrize("ps_package", [], ids=[])
         return
-    pairs = _ps_expected_packages(spec)
+    pairs = _ps_expected_packages(spec, no_tokudb=metafunc.config.getoption("--no-tokudb"))
     # Put the version in the id so it shows on PASSED lines too, e.g.
     # ``test_ps_packages[percona-server-server 9.7.4-4] PASSED``.
     ids = ["{} {}".format(pkg, ver).rstrip() for pkg, ver in pairs]
@@ -138,11 +141,50 @@ def test_ps_packages(ps_package):
 # ===========================================================================
 # Percona XtraDB Cluster 8.x / 9.x  (package_check.sh lines 349-416)
 # ===========================================================================
+def _pxc_56_57_packages(product, version):
+    """pxc 5.6 / 5.7 package layout (package_check.sh lines 281-347).
+
+    The 5.x cluster packages carry the major in the name (``...-server-57`` on
+    rpm, ``...-server-5.7`` on deb) and ship a separately-versioned garbd, so
+    they don't fit the 8.x/9.x ``percona-xtradb-cluster-<role>`` scheme.
+    """
+    maj = _maj_nodot(product)        # 57
+    maj_dot = _maj_dotted(product)   # 5.7
+    if is_rpm():
+        name = "Percona-XtraDB-Cluster"
+        packages = ["{}-server-{}".format(name, maj), "{}-test-{}".format(name, maj),
+                    "{}-{}-debuginfo".format(name, maj), "{}-devel-{}".format(name, maj),
+                    "{}-shared-{}".format(name, maj), "{}-client-{}".format(name, maj),
+                    "{}-full-{}".format(name, maj)]
+        centos = "7" if is_amazon() else centos_major_version()
+        if product == "pxc57" and centos == "7":   # shared-compat only on el7
+            packages.append("{}-shared-compat-{}".format(name, maj))
+        for package in packages:
+            assert_installed(package, version)
+        # garbd is versioned independently; bash checks presence only.
+        garbd = "{}-garbd-{}".format(name, "3" if product == "pxc56" else maj)
+        assert count_installed(garbd) > 0, "{} is not installed".format(garbd)
+    else:
+        name = "percona-xtradb-cluster"
+        packages = ["{}-full-{}".format(name, maj),                 # -full uses the nodot major
+                    "{}-server-debug-{}".format(name, maj_dot),
+                    "{}-server-{}".format(name, maj_dot),
+                    "{}-client-{}".format(name, maj_dot),
+                    "{}-test-{}".format(name, maj_dot),
+                    "{}-{}-dbg".format(name, maj_dot),
+                    "{}-common-{}".format(name, maj_dot)]
+        for package in packages:
+            assert_installed(package, version)
+
+
 def test_pxc_packages(spec):
     _require(spec, "pxc")
     product, version = spec["product"], spec["version"]
+    if re.match(r"^pxc5[67]$", product):
+        _pxc_56_57_packages(product, version)
+        return
     if not re.match(r"^pxc(8[0-9]|9[0-9])$", product):
-        pytest.skip("only pxc 8.x/9.x package layout is ported here")
+        pytest.skip("only pxc 5.6/5.7/8.x/9.x package layout is ported here")
     name = "percona-xtradb-cluster"
     is_9x = bool(re.match(r"^pxc9[0-9]$", product))
 
@@ -178,8 +220,21 @@ def test_pxc_packages(spec):
 def test_pxb_packages(spec):
     _require(spec, "pxb")
     product, version, pkg_version = spec["product"], spec["version"], spec["pkg_version"]
-    full = "{}-{}".format(version, pkg_version)
-    extra = {"pxb24": "-24", "pxb80": "-80", "pxb84": "-84"}.get(product, "")
+    # pxb's VERSIONS entries come in two shapes. The pre-9x vars hold the upstream
+    # version only (PXB80_VER=8.0.35) with the packaging revision in a separate
+    # PKG_VER (37), so we join them -> "8.0.35-37". The 9x / innovation vars already
+    # embed the revision (PXB97_VER=9.7.2-4, PXB_INN_LTS_VER=9.6.0-1) and carry no
+    # (or a redundant) pkg_version. Blindly appending there yields "9.7.2-4-" /
+    # "9.6.0-1-1", neither of which is a substring of the rpm NVR
+    # (percona-xtrabackup-97-9.7.2-4.1.el8), so the check fails on RHEL/rpm even
+    # though the right package is installed. Only append when it adds the revision.
+    full = "{}-{}".format(version, pkg_version) if pkg_version and "-" not in version else version
+    # pxb packages carry the major as a suffix: percona-xtrabackup-80 / -84 / -97,
+    # percona-xtrabackup-test-84, percona-xtrabackup-97-debuginfo, etc. bash's
+    # package_check.sh only enumerated 24/80/84 and never handled 9x, but the install
+    # tasks (install_pxb97.yml, install_pxb_innovation.yml) confirm 9x / innovation use
+    # the same -<maj> scheme. pxb23 and older had no suffix.
+    extra = "-" + _maj_nodot(product) if re.match(r"^pxb(24|8[0-9]|9[0-9])$", product) else ""
 
     if is_rpm():
         if spec["pro"]:

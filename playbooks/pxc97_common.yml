@@ -101,12 +101,10 @@
   - name: print PXC version Install
     debug: var=pxc_version
 
-  - name: check that PXC version is correct Install
-    command: /package-testing/version_check.sh pxc97
-    when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
-
-  - name: check that PXC package versions are correct Install
-    command: /package-testing/package_check.sh pxc97
+  - name: check that PXC version and packages are correct Install
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc97
     when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
 
   - name: run bats tests for mysql init scripts

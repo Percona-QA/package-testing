@@ -219,7 +219,10 @@
     debug: var=pxc_version
     
   - name: check PXC 5.7 version
-    command: /package-testing/version_check.sh pxc57
+    include_tasks: ../../../../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc57
+      run_package: false
     when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
 
 

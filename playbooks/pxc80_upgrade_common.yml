@@ -124,7 +124,10 @@
 #    when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
 
   - name: check that PXC package versions are correct Side Effect
-    command: /package-testing/package_check.sh pxc80
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc80
+      run_version: false
     when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
 
   - name: Sleep 10 mins

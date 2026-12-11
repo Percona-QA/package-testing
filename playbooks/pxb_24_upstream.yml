@@ -96,11 +96,10 @@
   - name: install plugins, import world database
     command: /package-testing/plugins_test.sh
 
-  - name: check that Percona XtraBackup version is correct
-    command: /package-testing/version_check.sh pxb24
-
-  - name: check that Percona XtraBackup package versions are correct
-    command: /package-testing/package_check.sh pxb24
+  - name: check that Percona XtraBackup version and packages are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb24
 
   - name: run backup
     command: /usr/bin/xtrabackup --backup --user=root --target-dir=/tmp/backups/

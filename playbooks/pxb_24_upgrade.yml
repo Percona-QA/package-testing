@@ -131,17 +131,15 @@
   - name: restart mysql service
     service: name=mysql state=restarted
 
-  - name: check that Percona Server version is correct
-    command: /package-testing/version_check.sh ps57
+  - name: check that Percona Server version and packages are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: ps57
 
-  - name: check that Percona Server package versions are correct
-    command: /package-testing/package_check.sh ps57
-
-  - name: check that Percona XtraBackup version is correct
-    command: /package-testing/version_check.sh pxb24
-
-  - name: check that Percona XtraBackup package versions are correct
-    command: /package-testing/package_check.sh pxb24
+  - name: check that Percona XtraBackup version and packages are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb24
 
   - name: run sysbench prepare script
     command: sysbench --mysql-user=sbt --mysql-password=s3cret!Pass --mysql-db=sb --time=20 --threads=64 --tables=3 oltp_read_write prepare

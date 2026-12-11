@@ -337,7 +337,10 @@
     debug: var=innod_version
 
   - name: check PXC 8.0 version Molecule
-    command: /package-testing/version_check.sh pxc80
+    include_tasks: ../../../../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc80
+      run_package: false
     when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
 
   - name: Verify telemetry version and package installation
