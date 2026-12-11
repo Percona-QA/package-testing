@@ -88,11 +88,10 @@
 #  - name: install plugins
 #    command: /package-testing/plugins_test_80.sh pxc
 
-  - name: check that PXC version is correct
-    command: /package-testing/version_check.sh pxc80
-
-  - name: check that PXC package versions are correct
-    command: /package-testing/package_check.sh pxc80
+  - name: check that PXC version and packages are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc80
 
   - name: remove PXC deb packages
     apt:

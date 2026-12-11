@@ -125,12 +125,10 @@
   - name: PRINT THE INSTALLED PACKAGES VALUE UPGRADE
     include_tasks: ../tasks/list_installed_packages.yml
 
-  - name: check that PXC version is correct Side Effect
-    command: /package-testing/version_check.sh pxc97
-    when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
-
-  - name: check that PXC package versions are correct Side Effect
-    command: /package-testing/package_check.sh pxc97
+  - name: check that PXC version and packages are correct Side Effect
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc97
     when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
 
   - name: Sleep 5 mins

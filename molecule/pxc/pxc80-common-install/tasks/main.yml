@@ -298,12 +298,10 @@
   - name: print PXC version Molecule
     debug: var=pxc_version
 
-  - name: check that PXC version is correct Molecule
-    command: /package-testing/version_check.sh pxc80
-    when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
-
-  - name: check that PXC package versions are correct Molecule
-    command: /package-testing/package_check.sh pxc80
+  - name: check that PXC version and packages are correct Molecule
+    include_tasks: ../../../../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc80
     when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
 
 # - name: install plugins

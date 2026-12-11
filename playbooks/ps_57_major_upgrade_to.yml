@@ -147,12 +147,18 @@
   - name: install plugins, import world database, test tokudb
     command: /package-testing/plugins_test_56.sh ps
 
-  - name: check that Percona Server version is correct
-    command: /package-testing/version_check.sh ps56
+  - name: check that Percona Server 5.6 version is correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: ps56
+      run_package: false
     when: ansible_os_family == "Debian" and ansible_distribution_release != "cosmic"
 
-  - name: check that Percona Server package versions are correct
-    command: /package-testing/package_check.sh ps56
+  - name: check that Percona Server 5.6 package versions are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: ps56
+      run_version: false
 
 # - name: check that Percona Toolkit version is correct
 #   command: /package-testing/version_check.sh pt
@@ -355,11 +361,10 @@
   - name: run ps_admin to install rocksdb
     command: /usr/bin/ps-admin --enable-rocksdb
 
-  - name: check that Percona Server version is correct
-    command: /package-testing/version_check.sh ps57
-
-  - name: check that Percona Server package versions are correct
-    command: /package-testing/package_check.sh ps57
+  - name: check that Percona Server version and packages are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: ps57
 
 # - name: check that Percona Toolkit version is correct
 #   command: /package-testing/version_check.sh pt
