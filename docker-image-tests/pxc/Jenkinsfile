@@ -111,4 +111,43 @@ pipeline {
    }
   }
  }
+  post {
+    always {
+      echo "Printing PXC version info"
+      script {
+        try {
+        sh '''
+          set +x
+          IMAGE="${DOCKER_ACC}/${DOCKER_PRODUCT}:${DOCKER_TAG}"
+          CNAME="pxc-print-versions-${BUILD_NUMBER}"
+          PWD_ROOT='pwd1234#'
+          sudo docker rm -f "${CNAME}" >/dev/null 2>&1 || true
+          sudo docker run --name "${CNAME}" -e MYSQL_ROOT_PASSWORD="${PWD_ROOT}" -e PERCONA_TELEMETRY_DISABLE=1 -d "${IMAGE}"
+          trap 'sudo docker rm -f "${CNAME}" >/dev/null 2>&1 || true' EXIT
+
+          # wait for the final (non-init) server with the wsrep provider loaded
+          for i in $(seq 1 60); do
+            READY=$(sudo docker exec "${CNAME}" mysql -uroot -p"${PWD_ROOT}" -N -s -e "SHOW STATUS LIKE 'wsrep_ready'" 2>/dev/null | awk '{print $2}')
+            [ "${READY}" = "ON" ] && break
+            sleep 5
+          done
+          if [ "${READY}" != "ON" ]; then
+            echo "PXC container did not become ready; last logs:"
+            sudo docker logs --tail 50 "${CNAME}"
+            exit 1
+          fi
+
+          echo "=================== PXC VERSION INFO (${IMAGE}) ==================="
+          echo "Expected: PXC_VERSION=${PXC_VERSION} PXC_REVISION=${PXC_REVISION} PXC_WSREP_VERSION=${PXC_WSREP_VERSION}"
+          sudo docker exec "${CNAME}" mysqld --version
+          sudo docker exec "${CNAME}" mysql --version
+          sudo docker exec "${CNAME}" mysql -uroot -p"${PWD_ROOT}" -t -e "SELECT @@version, @@version_comment; SHOW STATUS LIKE 'wsrep_provider_version';" 2>/dev/null
+          echo "==================================================================="
+        '''
+        } catch (err) {
+          echo "Could not print PXC version info: ${err}"
+        }
+      }
+    }
+  }
 }
