@@ -82,11 +82,10 @@
   - name: install plugins, import world database
     command: /package-testing/pxc_plugins_57.sh
 
-  - name: check that Percona Server version is correct
-    command: /package-testing/version_check.sh pxc57
-
-  - name: check that Percona Server package versions are correct
-    command: /package-testing/package_check.sh pxc57
+  - name: check that Percona XtraDB Cluster version and packages are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc57
 
   - name: check that Percona Toolkit version is correct
     command: /package-testing/version_check.sh pt
@@ -113,7 +112,10 @@
     service: name=mysql state=restarted
 
   - name: check that Percona XtraDB Cluster version is correct
-    command: /package-testing/version_check.sh pxc57
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc57
+      run_package: false
 
   - name: remove Percona Server deb packages
     apt: name={{item}} update_cache=no state=absent

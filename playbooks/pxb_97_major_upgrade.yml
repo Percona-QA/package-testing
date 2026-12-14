@@ -120,7 +120,10 @@
     include_tasks: ../tasks/list_installed_packages.yml
 
   - name: check that Percona XtraBackup 8.4 version is correct
-    command: /package-testing/version_check.sh pxb84
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb84
+      run_package: false
 
   - name: start mysql service with systemctl command
     command: systemctl start mysqld
@@ -262,11 +265,10 @@
     when: ansible_os_family == "Debian"
     ignore_errors: yes
 
-  - name: check that Percona XtraBackup 9.7 version is correct
-    command: /package-testing/version_check.sh pxb97
-
-  - name: check that Percona XtraBackup 9.7 package versions are correct
-    command: /package-testing/package_check.sh pxb97
+  - name: check that Percona XtraBackup 9.7 version and packages are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb97
 
   - name: run backup with PXB 9.7
     command: /usr/bin/xtrabackup --backup --user=root --target-dir=/tmp/backups_97/

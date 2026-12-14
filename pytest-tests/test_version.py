@@ -119,7 +119,12 @@ def test_ps_mysql_shell_version(spec):
 @pytest.mark.parametrize("var", ["@@INNODB_VERSION", "@@VERSION"])
 def test_pxc_reported_version(spec, connection, var):
     _require(spec, "pxc")
-    expected = "{}-{}".format(spec["version"], spec["innodb"])  # bash: ${version}-${innodb_ver}
+    # bash: ${version}-${innodb_ver}, where `version` is the base with the
+    # packaging suffix stripped (version_check.sh: version=${PXC80_VER%-*}), e.g.
+    # 8.0.46-39 -> 8.0.46, 5.7.44-31.65 -> 5.7.44. spec["version"] keeps the full
+    # string (the package checks need it), so strip the last -NN here.
+    base = spec["version"].rsplit("-", 1)[0]
+    expected = "{}-{}".format(base, spec["innodb"])
     assert expected in sql_result(connection, "SELECT {}".format(var)).output
 
 

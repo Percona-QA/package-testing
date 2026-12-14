@@ -273,22 +273,27 @@
       var: version_output.stdout_lines
 
   - name: check that Percona XtraBackup version is correct PRO
-    command: /package-testing/version_check.sh pxb84 pro
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb84
+      check_pro: true
+      run_package: false
     when:
       - lookup('env', 'REPO_TYPE') == "PRO"
 
-  - name: check that Percona XtraBackup version is correct NON PRO
-    command: /package-testing/version_check.sh pxb84
+  - name: check that Percona XtraBackup version and packages are correct NON PRO
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb84
     when:
       - lookup('env', 'REPO_TYPE') != "PRO"
 
-  - name: check that Percona XtraBackup package versions are correct NON-PRO
-    command: /package-testing/package_check.sh pxb84
-    when:
-      - lookup('env', 'REPO_TYPE') != "PRO"
-
-  - name: check that Percona XtraBackup package versions are correct PRO
-    command: /package-testing/package_check.sh pxb84 pro
+  - name: check that Percona XtraBackup packages are correct PRO
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb84
+      check_pro: true
+      run_version: false
     when:
       - lookup('env', 'REPO_TYPE') == "PRO"
 

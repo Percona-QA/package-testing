@@ -315,11 +315,10 @@
   - name: install Percona XtraBackup 8.0 packages
     include_tasks: ../tasks/install_pxb80.yml
 
-  - name: check that Percona XtraBackup version is correct
-    command: /package-testing/version_check.sh pxb80
-
-  - name: check that Percona XtraBackup package versions are correct
-    command: /package-testing/package_check.sh pxb80
+  - name: check that Percona XtraBackup version and packages are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb80
 
   - name: run backup
     shell: /usr/bin/xtrabackup --backup --user=root --target-dir=/tmp/backups/ > /var/log/xb_run_backup.log 2>&1

@@ -269,25 +269,20 @@
     when:
       - ansible_distribution != "Rocky"
 
-  - name: check that Percona XtraBackup version is correct NON PRO
-    command: /package-testing/version_check.sh pxb80
-    when:
-      - lookup('env', 'REPO_TYPE') != "PRO"
-
-  - name: check that Percona XtraBackup package versions are correct NON PRO
-    command: /package-testing/package_check.sh pxb80
+  - name: check that Percona XtraBackup version and packages are correct NON PRO
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb80
     when:
       - lookup('env', 'REPO_TYPE') != "PRO"
 
 ##
 
-  - name: check that Percona XtraBackup version is correct PRO
-    command: /package-testing/version_check.sh pxb80pro
-    when:
-      - lookup('env', 'REPO_TYPE') == "PRO"
-
-  - name: check that Percona XtraBackup package versions are correct PRO
-    command: /package-testing/package_check.sh pxb80 pro
+  - name: check that Percona XtraBackup version and packages are correct PRO
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb80
+      check_pro: true
     when:
       - lookup('env', 'REPO_TYPE') == "PRO"
 

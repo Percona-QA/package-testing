@@ -36,11 +36,10 @@
     include_tasks: ../tasks/install_pxb_innovation.yml
     when: lookup('env', 'install_repo') != "experimental"
 
-  - name: check that Percona XtraBackup version is correct
-    command: /package-testing/version_check.sh pxb{{ major_release_version }}
-
-  - name: check that Percona XtraBackup package versions are correct
-    command: /package-testing/package_check.sh pxb{{ major_release_version }}
+  - name: check that Percona XtraBackup version and packages are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: "pxb{{ major_release_version }}"
 
   - name: run backup
     command: /usr/bin/xtrabackup --backup --user=root --target-dir=/tmp/backups/

@@ -203,11 +203,10 @@
   - name: list installed PS and PXB packages AFTER UPGRADE
     include_tasks: ../tasks/list_installed_packages.yml
 
-  - name: check that Percona XtraBackup 8.4 version is correct
-    command: /package-testing/version_check.sh pxb84
-
-  - name: check that Percona XtraBackup 8.4 package versions are correct
-    command: /package-testing/package_check.sh pxb84
+  - name: check that Percona XtraBackup 8.4 version and packages are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb84
 
   - name: run backup with PXB 8.4
     command: /usr/bin/xtrabackup --backup --user=root --target-dir=/tmp/backups_84/
