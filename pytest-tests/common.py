@@ -74,9 +74,13 @@ def _shell_quote(value):
 
 
 def detect_mysql_version():
-    """Parse ``X.Y`` out of ``mysqld --version`` (matches bats grep '[0-9]\\.[0-9]')."""
+    """Parse ``X.Y`` out of ``mysqld --version``.
+
+    Takes every digit on both sides of the dot, so PS 26.7 is ``26.7`` rather
+    than ``6.7`` (the old bats grep '[0-9]\\.[0-9]' read one digit each side).
+    """
     out = sh("mysqld --version").output
-    match = re.search(r"[0-9]\.[0-9]", out)
+    match = re.search(r"[0-9]+\.[0-9]+", out)
     return match.group(0) if match else ""
 
 

@@ -203,13 +203,15 @@
     publishers:
     - archive:
         allow-empty: false
-        artifacts: junit.xml, output.txt
+        artifacts: junit.xml, output.txt, '*-junit.xml'
         case-sensitive: true
         default-excludes: true
         fingerprint: false
         only-if-success: false
     - junit:
-        results: junit.xml
+        # junit.xml = per-Ansible-task nodes (scraped from console);
+        # *-junit.xml = per-pytest-check nodes emitted by the version/package checks.
+        results: 'junit.xml, *-junit.xml'
         keep-long-stdio: false
         health-scale-factor: 1.0
         allow-empty-results: false
