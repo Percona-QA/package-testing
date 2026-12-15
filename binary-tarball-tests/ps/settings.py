@@ -340,6 +340,7 @@ elif ps_version_major == '5.7':
     ps_functions = ps57_functions
     ps_files = ps57_files
     ps_symlinks = ps57_symlinks
+    ps_openssl_files = ()
 elif ps_version_major == '5.6':
     ps_binaries = ps56_binaries
     ps_executables = ps56_executables
