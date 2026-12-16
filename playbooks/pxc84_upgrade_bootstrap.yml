@@ -173,13 +173,11 @@
   - name: print PXC version Side Effect
     debug: var=pxc_version
     
-  #- name: check that PXC version is correct Side Effect
-  #  command: /package-testing/version_check.sh pxc80
-  #  when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
-#
-  #- name: check that PXC package versions are correct Side Effect
-  #  command: /package-testing/package_check.sh pxc80
-  #  when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
+  - name: check that PXC version and packages are correct Side Effect
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc84
+    when: lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
 
   - name: Verify telemetry version and package installation
     command: /package-testing/check_tel_ver_pack.sh

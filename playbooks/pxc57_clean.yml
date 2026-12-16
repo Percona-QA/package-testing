@@ -94,7 +94,10 @@
     command: /package-testing/version_check.sh sysbench
 
   - name: check that Percona XtraBackup version is correct
-    command: /package-testing/version_check.sh pxb24
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb24
+      run_package: false
 
   - name: install 3rd party packages with apt
     apt: name={{item}}
