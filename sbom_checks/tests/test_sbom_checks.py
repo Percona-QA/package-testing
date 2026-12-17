@@ -1270,7 +1270,7 @@ from sbom_checks import collect as collect_mod          # noqa: E402
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
-def _collect_zip(fixture_set_, label, dest_dir, mutate=None):
+def _collect_zip(fixture_set_, label, dest_dir, mutate=None, expect_version=None):
     """Run the collector over a fixture set and zip it the way ansible does."""
     import zipfile
     work = tempfile.mkdtemp(prefix="collect-test-")
@@ -1278,7 +1278,8 @@ def _collect_zip(fixture_set_, label, dest_dir, mutate=None):
         out = os.path.join(work, "x_sbom")
         os.makedirs(out)
         collect_mod.collect(config.product(fixture_set_.key), label, out,
-                            sbom_dir=fixture_set_.directory)
+                            sbom_dir=fixture_set_.directory,
+                            expect_version=expect_version)
         if mutate:
             path = os.path.join(out, collect_mod.MANIFEST)
             manifest = json.load(open(path))
@@ -1342,6 +1343,37 @@ def test_collect_records_a_discovery_failure_instead_of_raising():
         assert json.load(open(os.path.join(out, collect_mod.MANIFEST)))["error"]
     finally:
         shutil.rmtree(out, ignore_errors=True)
+
+
+def test_collect_records_the_version_it_is_given(fixture_set):
+    """A binary tarball's sbom/ directory has no installed package behind it,
+    so the job passes the version it downloaded and the manifest carries it."""
+    out = tempfile.mkdtemp(prefix="collect-test-")
+    try:
+        manifest = collect_mod.collect(config.product(fixture_set.key), "oracle-9", out,
+                                       sbom_dir=fixture_set.directory,
+                                       expect_version=fixture_set.root_version)
+        assert manifest["error"] is None
+        assert manifest["expect_version"] == fixture_set.root_version
+        assert manifest["version_problem"] is None
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+
+
+def test_collect_cli_takes_the_version_from_the_environment(monkeypatch):
+    """tasks/check_sbom.yml passes sbom_expect_version as SBOM_PRODUCT_VERSION."""
+    work = tempfile.mkdtemp(prefix="collect-test-")
+    try:
+        out = os.path.join(work, "pxb_sbom")
+        monkeypatch.setenv(config.ENV_DIR, PXB.directory)
+        monkeypatch.setenv(config.ENV_PRODUCT_VERSION, PXB.root_version)
+        assert collect_mod.main(["--product", "pxb", "--label", "oracle-9-minimal",
+                                 "--out", out]) == 0
+        manifest = json.load(open(os.path.join(out, collect_mod.MANIFEST)))
+        assert manifest["label"] == "oracle-9-minimal"
+        assert manifest["expect_version"] == PXB.root_version
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def _run_fetched(zip_dir, expected, extra_env=None):
@@ -1408,6 +1440,22 @@ def test_fetched_mode_uses_the_version_read_on_the_target():
         assert results["test_root_component_is_the_expected_release[rhel-9]"] == "failure"
         assert results["test_root_component_is_the_expected_release[rocky-8]"] == "passed"
         assert results["test_formats_agree_with_each_other[rhel-9]"] == "passed"
+    finally:
+        shutil.rmtree(zips, ignore_errors=True)
+
+
+def test_fetched_mode_checks_the_version_given_to_the_collector():
+    """The tarball case: two collections from one host (regular and minimal,
+    told apart by the label suffix), each asserting the version the job passed
+    -- a wrong one fails only that collection's root test."""
+    zips = tempfile.mkdtemp(prefix="fetched-test-")
+    try:
+        _collect_zip(PXB, "oracle-9", zips, expect_version=PXB.root_version)
+        _collect_zip(PXB, "oracle-9-minimal", zips, expect_version="9.9.9-9")
+        results = _run_fetched(zips, ["oracle-9", "oracle-9-minimal"])
+        assert results["test_root_component_is_the_expected_release[oracle-9]"] == "passed"
+        assert results["test_root_component_is_the_expected_release[oracle-9-minimal]"] == "failure"
+        assert results["test_every_expected_platform_reported"] == "passed"
     finally:
         shutil.rmtree(zips, ignore_errors=True)
 

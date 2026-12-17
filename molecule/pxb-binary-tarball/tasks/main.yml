@@ -340,6 +340,16 @@
     debug:
       msg: "{{ tarball_contents.stdout_lines }}"
 
+  # Before "remove backup files" deletes the folder. The agent runs the checks
+  # (runSbomChecks in pxb-tarball-molecule); this only collects. No package
+  # describes these files, so the version comes from the job.
+  - name: collect PXB SBOM files from the REGULAR tarball
+    include_tasks: ../../../tasks/check_sbom.yml
+    vars:
+      sbom_product: pxb
+      sbom_dir: /package-testing/molecule/pxb-binary-tarball/{{ TARBALL_NAME_REGULAR_FOLDER }}/sbom
+      sbom_expect_version: "{{ PXB_VERSION }}"
+
   - name: start mysql service with systemctl command
     command: systemctl start mysql
     when:
@@ -473,6 +483,17 @@
     fail:
       msg: "TARBALL_NAME_MINIMAL_FOLDER is not set. Please check the environment variable REPO_TYPE."
     when: TARBALL_NAME_MINIMAL_FOLDER is not defined
+
+  # The minimal tarball ships its own SBOM (its CycloneDX file differs from the
+  # regular one). The suffix keeps its collection apart: the agent expects both
+  # <scenario> and <scenario>-minimal.
+  - name: collect PXB SBOM files from the MINIMAL tarball
+    include_tasks: ../../../tasks/check_sbom.yml
+    vars:
+      sbom_product: pxb
+      sbom_dir: /package-testing/molecule/pxb-binary-tarball/{{ TARBALL_NAME_MINIMAL_FOLDER }}/sbom
+      sbom_expect_version: "{{ PXB_VERSION }}"
+      sbom_label_suffix: -minimal
 
   - name: run backup for Redhat/Centos minimal
     command: /package-testing/molecule/pxb-binary-tarball/{{ TARBALL_NAME_MINIMAL_FOLDER }}/bin/xtrabackup --backup --user=root --target-dir=/tmp/backups/ --socket=/var/lib/mysql/mysql.sock
