@@ -10,6 +10,15 @@
 #
 # (tasks/check_pxb_sbom.yml is that include for PXB.)
 #
+# Optional, for files no installed package describes (a binary tarball's sbom/
+# directory) -- leave all three out for an installed package:
+#   sbom_dir             collect this directory instead of discovering the files
+#   sbom_expect_version  the version the SBOM root must carry (the job knows
+#                        what it downloaded; there is no package to read it from)
+#   sbom_label_suffix    appended to the platform label and the fetched zip's
+#                        name, so two collections from one host (PXB regular and
+#                        minimal tarballs) stay apart, e.g. "-minimal"
+#
 # The target does only what needs the installed system: discovery (rpm -ql /
 # dpkg -L, with the find fallback) and reading the installed package's name and
 # version. sbom_checks.collect copies exactly the discovered files, plus a
@@ -81,9 +90,10 @@
     # scenario name, which is what the job's platform list uses. Falls back to
     # OS/arch so it is never empty outside molecule.
     sbom_platform_label: >-
-      {{ lookup('env', 'MOLECULE_SCENARIO_NAME') | default('', true) | trim
-         or (sbom_pretty_name_output.stdout | replace(' ', '-') | trim
-             ~ '_' ~ sbom_arch_output.stdout | trim) }}
+      {{ (lookup('env', 'MOLECULE_SCENARIO_NAME') | default('', true) | trim
+          or (sbom_pretty_name_output.stdout | replace(' ', '-') | trim
+              ~ '_' ~ sbom_arch_output.stdout | trim))
+         ~ (sbom_label_suffix | default('')) }}
 
 - name: build the artifact name
   set_fact:
@@ -93,7 +103,7 @@
     # a SUBDIRECTORY that the job's non-recursive '*_sbom.zip' glob never sees.
     # The agent reads the platform from the manifest, not from this name.
     sbom_artifact_prefix: >-
-      {{ ansible_hostname }}_{{ sbom_pretty_name_output.stdout | replace(' ', '-') | replace('/', '-') | trim }}_{{ sbom_arch_output.stdout | trim }}
+      {{ ansible_hostname }}_{{ sbom_pretty_name_output.stdout | replace(' ', '-') | replace('/', '-') | trim }}_{{ sbom_arch_output.stdout | trim }}{{ sbom_label_suffix | default('') }}
 
 - name: collect the {{ sbom_product }} SBOM files
   command:
@@ -111,8 +121,11 @@
       - "{{ sbom_out_dir }}"
     chdir: /package-testing
   environment:
-    # The escape hatch for pointing discovery at a directory by hand.
-    SBOM_DIR: "{{ lookup('env', 'SBOM_DIR') | default('', true) }}"
+    # sbom_dir is set by the tarball scenarios; the SBOM_DIR lookup is the
+    # escape hatch for pointing discovery at a directory by hand.
+    SBOM_DIR: "{{ sbom_dir | default(lookup('env', 'SBOM_DIR'), true) | default('', true) }}"
+    # Empty means "read it from the installed package" (config.expect_version).
+    SBOM_PRODUCT_VERSION: "{{ sbom_expect_version | default('', true) }}"
   become: true
   register: sbom_collect
   changed_when: false
