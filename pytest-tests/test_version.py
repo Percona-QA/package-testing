@@ -119,20 +119,19 @@ def test_ps_mysql_shell_version(spec):
 @pytest.mark.parametrize("var", ["@@INNODB_VERSION", "@@VERSION"])
 def test_pxc_reported_version(spec, connection, var):
     _require(spec, "pxc")
-    # The reported version is `${base}-${innodb}` (version_check.sh:283,
-    # bash: ${version}-${innodb_ver}), where `base` is the package version with
-    # the release suffix stripped, e.g. 5.7.44-31.65 -> 5.7.44.
-    #
-    # Two schemes exist:
+    # Two reporting schemes, keyed off the major version so this stays correct
+    # regardless of how PXCxx_INNODB is written in VERSIONS:
     #   * 5.6/5.7: @@INNODB_VERSION is base + a distinct upstream InnoDB number
-    #     (e.g. 5.7.44-60), which differs from the package version 5.7.44-31.65.
-    #     The reconstruction is required here.
-    #   * 8.0/8.4/9.x: the server reports the full package version verbatim
-    #     (e.g. 9.7.4-4) and the release suffix already equals the InnoDB number,
-    #     so use spec["version"] directly. Reconstructing would re-append the
-    #     suffix and produce a doubled "9.7.4-4-4".
+    #     (e.g. 5.7.44-60), which differs from the package version 5.7.44-31.65,
+    #     so reconstruct base + innodb (version_check.sh:283, bash
+    #     ${version%-*}-${innodb_ver}).
+    #   * 8.0 and later: the server reports the full package version verbatim
+    #     (@@INNODB_VERSION = 9.7.4-4, @@VERSION = 9.7.4-4.1), so compare
+    #     spec["version"] directly. Reconstructing here re-appends the release
+    #     and yields a doubled "9.7.4-4-4" whenever innodb already carries it.
     version, innodb = spec["version"], spec["innodb"]
-    if version.endswith("-{}".format(innodb)):
+    major = int(version.split(".", 1)[0])
+    if major >= 8:
         expected = version
     else:
         base = version.rsplit("-", 1)[0]
