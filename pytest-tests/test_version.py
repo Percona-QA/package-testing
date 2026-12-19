@@ -27,43 +27,97 @@ def _require(spec, family):
 
 
 # --- value-on-pass ids -----------------------------------------------------
-# The PS version checks below are parametrized via pytest_generate_tests so the
-# EXPECTED value lands in the node id and shows on PASSED lines too, e.g.
-#   test_ps_reported_version[@@INNODB_VERSION == 8.0.46-39] PASSED
-#   test_ps_version_comment[rev 2b7bcb71 / rel 39]          PASSED
+# Version checks are parametrized via pytest_generate_tests so the EXPECTED value
+# lands in the node id and shows on PASSED lines too (not just on failure), e.g.
+#   test_ps_reported_version[@@INNODB_VERSION == 8.0.46-39]  PASSED
+#   test_ps_version_comment[rev 2b7bcb71 / rel 39]           PASSED
+#   test_pxc_reported_version[@@INNODB_VERSION == 9.7.4-4]   PASSED
+#   test_pxc_version_comment[rev 1ef0a57dd / rel 4]          PASSED
+#   test_pxc_wsrep_provider_version[wsrep 4.29(XXXX)]        PASSED
+#   test_pxb_binary_versions[xtrabackup == 9.7.2-4]          PASSED
 # mirroring the per-package visibility in test_package.py.
 _PS_VERSION_VARS = ["@@INNODB_VERSION", "@@VERSION"]
+_PXC_VERSION_VARS = ["@@INNODB_VERSION", "@@VERSION"]
 
 
-def _ps_spec_or_none(config):
-    """Resolve the ps spec at collection time, or None for other families."""
+def _spec_or_none(config, family):
+    """Resolve the spec at collection time, or None for other families / errors.
+
+    Used only to build value-carrying node ids; the real assertions use the
+    ``spec`` fixture. Returns None when --product is another family (so the ids
+    fall back to a plain label) or unset.
+    """
     try:
         spec = _spec(config.getoption("--product"), pro=config.getoption("--pro"))
     except Exception:
         return None
-    return spec if spec["family"] == "ps" else None
+    return spec if spec["family"] == family else None
+
+
+def _pxc_reported_expected(spec):
+    """Expected @@INNODB_VERSION / @@VERSION substring for a pxc product.
+
+    Kept in sync with test_pxc_reported_version: 8.0+ report the full package
+    version verbatim; 5.6/5.7 report base + the upstream InnoDB number.
+    """
+    version, innodb = spec["version"], spec["innodb"]
+    major = int(version.split(".", 1)[0])
+    if major >= 8:
+        return version
+    base = version.rsplit("-", 1)[0]
+    return "{}-{}".format(base, innodb)
 
 
 def pytest_generate_tests(metafunc):
-    spec = None
-    if {"ps_var", "ps_comment"} & set(metafunc.fixturenames):
-        spec = _ps_spec_or_none(metafunc.config)
+    names = set(metafunc.fixturenames)
 
-    if "ps_var" in metafunc.fixturenames:
-        if spec:
-            ids = ["{} == {}".format(v, spec["version"]) for v in _PS_VERSION_VARS]
-        else:
-            ids = list(_PS_VERSION_VARS)
+    # --- Percona Server ----------------------------------------------------
+    if "ps_var" in names:
+        spec = _spec_or_none(metafunc.config, "ps")
+        ids = (["{} == {}".format(v, spec["version"]) for v in _PS_VERSION_VARS]
+               if spec else list(_PS_VERSION_VARS))
         metafunc.parametrize("ps_var", _PS_VERSION_VARS, ids=ids)
 
-    if "ps_comment" in metafunc.fixturenames:
-        if spec:
-            ids = ["rev {} / rel {}".format(spec["revision"], spec["release"])]
-        else:
-            ids = ["version_comment"]
-        # single node; the id just carries the expected revision/release so it
-        # is visible on PASS.
+    if "ps_comment" in names:
+        spec = _spec_or_none(metafunc.config, "ps")
+        # single node; the id just carries the expected revision/release.
+        ids = (["rev {} / rel {}".format(spec["revision"], spec["release"])]
+               if spec else ["version_comment"])
         metafunc.parametrize("ps_comment", [None], ids=ids)
+
+    # --- Percona XtraDB Cluster --------------------------------------------
+    if "pxc_var" in names:
+        spec = _spec_or_none(metafunc.config, "pxc")
+        if spec:
+            exp = _pxc_reported_expected(spec)
+            ids = ["{} == {}".format(v, exp) for v in _PXC_VERSION_VARS]
+        else:
+            ids = list(_PXC_VERSION_VARS)
+        metafunc.parametrize("pxc_var", _PXC_VERSION_VARS, ids=ids)
+
+    if "pxc_comment" in names:
+        spec = _spec_or_none(metafunc.config, "pxc")
+        ids = (["rev {} / rel {}".format(spec["revision"], spec["release"])]
+               if spec else ["version_comment"])
+        metafunc.parametrize("pxc_comment", [None], ids=ids)
+
+    if "pxc_wsrep" in names:
+        spec = _spec_or_none(metafunc.config, "pxc")
+        ids = (["wsrep {}".format(spec["wsrep"])] if spec else ["wsrep_provider_version"])
+        metafunc.parametrize("pxc_wsrep", [None], ids=ids)
+
+    # --- Percona XtraBackup ------------------------------------------------
+    # One node per binary, each carrying the expected version, e.g.
+    #   test_pxb_binary_versions[xbstream == 9.7.2-4]
+    if "pxb_binary" in names:
+        spec = _spec_or_none(metafunc.config, "pxb")
+        if spec:
+            binaries = spec["binaries"]
+            ids = ["{} == {}".format(b, spec["version"]) for b in binaries]
+        else:
+            binaries = ["<pxb>"]
+            ids = ["binary_versions"]
+        metafunc.parametrize("pxb_binary", binaries, ids=ids)
 
 
 # ===========================================================================
@@ -116,31 +170,21 @@ def test_ps_mysql_shell_version(spec):
 # ===========================================================================
 # Percona XtraDB Cluster  (version_check.sh lines 230-253)
 # ===========================================================================
-@pytest.mark.parametrize("var", ["@@INNODB_VERSION", "@@VERSION"])
-def test_pxc_reported_version(spec, connection, var):
+def test_pxc_reported_version(spec, connection, pxc_var):
     _require(spec, "pxc")
-    # Two reporting schemes, keyed off the major version so this stays correct
-    # regardless of how PXCxx_INNODB is written in VERSIONS:
+    # Two reporting schemes (see _pxc_reported_expected), keyed off the major
+    # version so this stays correct regardless of how PXCxx_INNODB is written:
     #   * 5.6/5.7: @@INNODB_VERSION is base + a distinct upstream InnoDB number
-    #     (e.g. 5.7.44-60), which differs from the package version 5.7.44-31.65,
-    #     so reconstruct base + innodb (version_check.sh:283, bash
-    #     ${version%-*}-${innodb_ver}).
+    #     (e.g. 5.7.44-60), which differs from the package version 5.7.44-31.65.
     #   * 8.0 and later: the server reports the full package version verbatim
-    #     (@@INNODB_VERSION = 9.7.4-4, @@VERSION = 9.7.4-4.1), so compare
-    #     spec["version"] directly. Reconstructing here re-appends the release
-    #     and yields a doubled "9.7.4-4-4" whenever innodb already carries it.
-    version, innodb = spec["version"], spec["innodb"]
-    major = int(version.split(".", 1)[0])
-    if major >= 8:
-        expected = version
-    else:
-        base = version.rsplit("-", 1)[0]
-        expected = "{}-{}".format(base, innodb)
-    out = sql_result(connection, "SELECT {}".format(var)).output
-    assert expected in out, "{} was {!r}, expected {}".format(var, out, expected)
+    #     (@@INNODB_VERSION = 9.7.4-4, @@VERSION = 9.7.4-4.1); reconstructing
+    #     base + innodb there would double the suffix into 9.7.4-4-4.
+    expected = _pxc_reported_expected(spec)
+    out = sql_result(connection, "SELECT {}".format(pxc_var)).output
+    assert expected in out, "{} was {!r}, expected {}".format(pxc_var, out, expected)
 
 
-def test_pxc_version_comment(spec, connection):
+def test_pxc_version_comment(spec, connection, pxc_comment):
     _require(spec, "pxc")
     comment = sql_result(connection, "SELECT @@VERSION_COMMENT").output
     assert spec["revision"] in comment
@@ -148,7 +192,7 @@ def test_pxc_version_comment(spec, connection):
     assert spec["release"] in comment
 
 
-def test_pxc_wsrep_provider_version(spec, connection):
+def test_pxc_wsrep_provider_version(spec, connection, pxc_wsrep):
     _require(spec, "pxc")
     status = sql_result(connection, "SHOW STATUS LIKE 'wsrep_provider_version'").output
     assert spec["wsrep"] in status
@@ -157,11 +201,10 @@ def test_pxc_wsrep_provider_version(spec, connection):
 # ===========================================================================
 # Percona XtraBackup  (version_check.sh lines 307-332)
 # ===========================================================================
-def test_pxb_binary_versions(spec):
+def test_pxb_binary_versions(spec, pxb_binary):
     _require(spec, "pxb")
-    for binary in spec["binaries"]:
-        out = sh("{} --version 2>&1".format(binary)).output
-        assert spec["version"] in out, "{}: {!r} (want {})".format(binary, out, spec["version"])
+    out = sh("{} --version 2>&1".format(pxb_binary)).output
+    assert spec["version"] in out, "{}: {!r} (want {})".format(pxb_binary, out, spec["version"])
 
 
 def test_pxb_pro_branding(spec):
