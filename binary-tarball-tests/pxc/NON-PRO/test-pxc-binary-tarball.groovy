@@ -41,13 +41,11 @@ pipeline {
                                   MINIMAL="-minimal"
                                 fi
                                 TARBALL_NAME="Percona-XtraDB-Cluster_${PXC_VERSION}_Linux.x86_64.glibc2.35${MINIMAL}.tar.gz"
+                                PXC_REL="${PXC_VERSION#*-}"
+                                PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                 if [ "${EOL}" = "yes" ] && [ "${REPO}" = "main" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-80-eol/tarballs/Percona-XtraDB-Cluster-${PXC_DIR_VERSION}/"
                                 elif [ "${EOL}" = "yes" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${PXC_DIR_VERSION}/"
                                 else
                                   TARBALL_LINK="https://downloads.percona.com/downloads/TESTING/pxc-${PXC_VERSION_MAJOR}/"
@@ -80,13 +78,11 @@ pipeline {
                                   MINIMAL="-minimal"
                                 fi
                                 TARBALL_NAME="Percona-XtraDB-Cluster_${PXC_VERSION}_Linux.x86_64.glibc2.35${MINIMAL}.tar.gz"
+                                PXC_REL="${PXC_VERSION#*-}"
+                                PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                 if [ "${EOL}" = "yes" ] && [ "${REPO}" = "main" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-80-eol/tarballs/Percona-XtraDB-Cluster-${PXC_DIR_VERSION}/"
                                 elif [ "${EOL}" = "yes" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${PXC_DIR_VERSION}/"
                                 else
                                   TARBALL_LINK="https://downloads.percona.com/downloads/TESTING/pxc-${PXC_VERSION_MAJOR}/"
@@ -125,13 +121,11 @@ pipeline {
                                   GLIBC="2.35"
                                 fi
                                 TARBALL_NAME="Percona-XtraDB-Cluster_${PXC_VERSION}_Linux.x86_64.glibc${GLIBC}${MINIMAL}.tar.gz"
+                                PXC_REL="${PXC_VERSION#*-}"
+                                PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                 if [ "${EOL}" = "yes" ] && [ "${REPO}" = "main" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-80-eol/tarballs/Percona-XtraDB-Cluster-${PXC_DIR_VERSION}/"
                                 elif [ "${EOL}" = "yes" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${PXC_DIR_VERSION}/"
                                 else
                                   TARBALL_LINK="https://downloads.percona.com/downloads/TESTING/pxc-${PXC_VERSION_MAJOR}/"
@@ -163,13 +157,11 @@ pipeline {
                                   MINIMAL="-minimal"
                                 fi
                                 TARBALL_NAME="Percona-XtraDB-Cluster_${PXC_VERSION}_Linux.x86_64.glibc2.35${MINIMAL}.tar.gz"
+                                PXC_REL="${PXC_VERSION#*-}"
+                                PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                 if [ "${EOL}" = "yes" ] && [ "${REPO}" = "main" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-80-eol/tarballs/Percona-XtraDB-Cluster-${PXC_DIR_VERSION}/"
                                 elif [ "${EOL}" = "yes" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${PXC_DIR_VERSION}/"
                                 else
                                   TARBALL_LINK="https://downloads.percona.com/downloads/TESTING/pxc-${PXC_VERSION_MAJOR}/"
@@ -208,13 +200,11 @@ pipeline {
                                   GLIBC="2.35"
                                 fi
                                 TARBALL_NAME="Percona-XtraDB-Cluster_${PXC_VERSION}_Linux.x86_64.glibc${GLIBC}${MINIMAL}.tar.gz"
+                                PXC_REL="${PXC_VERSION#*-}"
+                                PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                 if [ "${EOL}" = "yes" ] && [ "${REPO}" = "main" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-80-eol/tarballs/Percona-XtraDB-Cluster-${PXC_DIR_VERSION}/"
                                 elif [ "${EOL}" = "yes" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${PXC_DIR_VERSION}/"
                                 else
                                   TARBALL_LINK="https://downloads.percona.com/downloads/TESTING/pxc-${PXC_VERSION_MAJOR}/"
@@ -246,13 +236,11 @@ pipeline {
                                  MINIMAL="-minimal"
                                fi
                                TARBALL_NAME="Percona-XtraDB-Cluster_${PXC_VERSION}_Linux.x86_64.glibc2.28${MINIMAL}.tar.gz"
+                               PXC_REL="${PXC_VERSION#*-}"
+                               PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                if [ "${EOL}" = "yes" ] && [ "${REPO}" = "main" ]; then
-                                 PXC_REL="${PXC_VERSION#*-}"
-                                 PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                  TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-80-eol/tarballs/Percona-XtraDB-Cluster-${PXC_DIR_VERSION}/"
                                elif [ "${EOL}" = "yes" ]; then
-                                 PXC_REL="${PXC_VERSION#*-}"
-                                 PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                  TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${PXC_DIR_VERSION}/"
                                else
                                  TARBALL_LINK="https://downloads.percona.com/downloads/TESTING/pxc-${PXC_VERSION_MAJOR}/"
@@ -285,13 +273,11 @@ pipeline {
                                   MINIMAL="-minimal"
                                 fi
                                 TARBALL_NAME="Percona-XtraDB-Cluster_${PXC_VERSION}_Linux.x86_64.glibc2.34${MINIMAL}.tar.gz"
+                                PXC_REL="${PXC_VERSION#*-}"
+                                PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                 if [ "${EOL}" = "yes" ] && [ "${REPO}" = "main" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-80-eol/tarballs/Percona-XtraDB-Cluster-${PXC_DIR_VERSION}/"
                                 elif [ "${EOL}" = "yes" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${PXC_DIR_VERSION}/"
                                 else
                                   TARBALL_LINK="https://downloads.percona.com/downloads/TESTING/pxc-${PXC_VERSION_MAJOR}/"
@@ -323,13 +309,11 @@ pipeline {
                                   MINIMAL="-minimal"
                                 fi
                                 TARBALL_NAME="Percona-XtraDB-Cluster_${PXC_VERSION}_Linux.x86_64.glibc2.35${MINIMAL}.tar.gz"
+                                PXC_REL="${PXC_VERSION#*-}"
+                                PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                 if [ "${EOL}" = "yes" ] && [ "${REPO}" = "main" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-80-eol/tarballs/Percona-XtraDB-Cluster-${PXC_DIR_VERSION}/"
                                 elif [ "${EOL}" = "yes" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${PXC_DIR_VERSION}/"
                                 else
                                   TARBALL_LINK="https://downloads.percona.com/downloads/TESTING/pxc-${PXC_VERSION_MAJOR}/"
@@ -361,13 +345,11 @@ pipeline {
                                   MINIMAL="-minimal"
                                 fi
                                 TARBALL_NAME="Percona-XtraDB-Cluster_${PXC_VERSION}_Linux.x86_64.glibc2.34${MINIMAL}.tar.gz"
+                                PXC_REL="${PXC_VERSION#*-}"
+                                PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                 if [ "${EOL}" = "yes" ] && [ "${REPO}" = "main" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-80-eol/tarballs/Percona-XtraDB-Cluster-${PXC_DIR_VERSION}/"
                                 elif [ "${EOL}" = "yes" ]; then
-                                  PXC_REL="${PXC_VERSION#*-}"
-                                  PXC_DIR_VERSION="${PXC_VERSION%%-*}-${PXC_REL%%.*}"
                                   TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${PXC_DIR_VERSION}/"
                                 else
                                   TARBALL_LINK="https://downloads.percona.com/downloads/TESTING/pxc-${PXC_VERSION_MAJOR}/"
