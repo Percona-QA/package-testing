@@ -43,17 +43,21 @@ pipeline {
 
                             script {
                                 def dockerTarURL
+                                def dockerTarName
 
                                 if (REPO == 'testing') {
-                                    dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${UPSTREAM_VERSION}.${PXC_PKG_VERSION}/percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
+                                    // gated folder: pxc-gated-<upstream>-<pkg>, file: ...-<wsrep>-<pkg>.docker.tar
+                                    dockerTarName = "percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
+                                    dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${UPSTREAM_VERSION}-${PXC_PKG_VERSION}/${dockerTarName}"
                                 } else {
-                                    dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-57-eol/tarballs/Percona-XtraDB-Cluster-${UPSTREAM_VERSION}/percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
+                                    dockerTarName = "percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
+                                    dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-57-eol/tarballs/Percona-XtraDB-Cluster-${UPSTREAM_VERSION}/${dockerTarName}"
                                 }
 
                                 sh """
                                     rm -f *.docker.tar
                                     wget -q ${dockerTarURL}
-                                    sudo docker load -i percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar
+                                    sudo docker load -i ${dockerTarName}
                                 """
                             }
 
@@ -120,17 +124,21 @@ pipeline {
 
                             script {
                                 def dockerTarURL
+                                def dockerTarName
 
                                 if (REPO == 'testing') {
-                                    dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${UPSTREAM_VERSION}.${PXC_PKG_VERSION}/percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
+                                    // gated folder: pxc-gated-<upstream>-<pkg>, file: ...-<wsrep>-<pkg>.docker.tar
+                                    dockerTarName = "percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
+                                    dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${UPSTREAM_VERSION}-${PXC_PKG_VERSION}/${dockerTarName}"
                                 } else {
-                                    dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-57-eol/tarballs/Percona-XtraDB-Cluster-${UPSTREAM_VERSION}/percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
+                                    dockerTarName = "percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
+                                    dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-57-eol/tarballs/Percona-XtraDB-Cluster-${UPSTREAM_VERSION}/${dockerTarName}"
                                 }
 
                                 sh """
                                     rm -f *.docker.tar
                                     wget -q ${dockerTarURL}
-                                    sudo docker load -i percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar
+                                    sudo docker load -i ${dockerTarName}
                                 """
                             }
 
@@ -145,7 +153,7 @@ pipeline {
                                 sudo yum install -y python3 python3-pip
 
                                 rm -rf package-testing
-                                git clone https://github.com/Percona-QA/package-testing.git --depth 1
+                                git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
 
                                 cd package-testing/docker-image-tests/pxc-eol
 
