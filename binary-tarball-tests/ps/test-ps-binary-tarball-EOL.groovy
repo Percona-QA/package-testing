@@ -19,30 +19,37 @@ pipeline {
                         script {
                             currentBuild.displayName = "#${BUILD_NUMBER}-${PS_VERSION}-${PS_REVISION}-${REPO}"
                         }
-                        withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
-                            sh '''
-                                echo ${BUILD_TYPE_MINIMAL}
-                                MINIMAL=""
-                                if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
-                                    MINIMAL="-minimal"
-                                fi
-                                if [ -f /usr/bin/yum ]; then
-                                    sudo yum install -y git wget
-                                else
-                                    sudo apt install -y git wget
-                                fi
-                                TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.jammy${MINIMAL}.tar.gz"
-                                if [ "${REPO}" = "main" ]; then
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
-                                else
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
-                                fi
-                                rm -rf package-testing
-                                git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
-                                cd package-testing/binary-tarball-tests/ps
-                                wget -q ${TARBALL_LINK}${TARBALL_NAME}
-                                ./run.sh || true
-                            '''
+                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                            withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
+                                sh '''
+                                    echo ${BUILD_TYPE_MINIMAL}
+                                    MINIMAL=""
+                                    if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
+                                        MINIMAL="-minimal"
+                                    fi
+                                    if [ -f /usr/bin/yum ]; then
+                                        sudo yum install -y git wget
+                                    else
+                                        sudo apt install -y git wget
+                                    fi
+                                    TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.jammy${MINIMAL}.tar.gz"
+                                    if [ "${REPO}" = "main" ]; then
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
+                                    else
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
+                                    fi
+                                    rm -rf package-testing
+                                    git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
+                                    cd package-testing/binary-tarball-tests/ps
+                                    wget -q ${TARBALL_LINK}${TARBALL_NAME}
+                                    ./run.sh
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'package-testing/binary-tarball-tests/ps/report.xml'
                         }
                     }
                 }
@@ -54,30 +61,37 @@ pipeline {
                         script {
                             currentBuild.displayName = "#${BUILD_NUMBER}-${PS_VERSION}-${PS_REVISION}"
                         }
-                        withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
-                            sh '''
-                                echo ${BUILD_TYPE_MINIMAL}
-                                MINIMAL=""
-                                if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
-                                    MINIMAL="-minimal"
-                                fi
-                                if [ -f /usr/bin/yum ]; then
-                                    sudo yum install -y git wget
-                                else
-                                    sudo apt install -y git wget
-                                fi
-                                TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.focal${MINIMAL}.tar.gz"
-                                if [ "${REPO}" = "main" ]; then
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
-                                else
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
-                                fi
-                                rm -rf package-testing
-                                git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
-                                cd package-testing/binary-tarball-tests/ps
-                                wget -q ${TARBALL_LINK}${TARBALL_NAME}
-                                ./run.sh || true
-                            '''
+                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                            withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
+                                sh '''
+                                    echo ${BUILD_TYPE_MINIMAL}
+                                    MINIMAL=""
+                                    if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
+                                        MINIMAL="-minimal"
+                                    fi
+                                    if [ -f /usr/bin/yum ]; then
+                                        sudo yum install -y git wget
+                                    else
+                                        sudo apt install -y git wget
+                                    fi
+                                    TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.focal${MINIMAL}.tar.gz"
+                                    if [ "${REPO}" = "main" ]; then
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
+                                    else
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
+                                    fi
+                                    rm -rf package-testing
+                                    git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
+                                    cd package-testing/binary-tarball-tests/ps
+                                    wget -q ${TARBALL_LINK}${TARBALL_NAME}
+                                    ./run.sh
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'package-testing/binary-tarball-tests/ps/report.xml'
                         }
                     }
                 }
@@ -89,30 +103,37 @@ pipeline {
                         script {
                             currentBuild.displayName = "#${BUILD_NUMBER}-${PS_VERSION}-${PS_REVISION}"
                         }
-                        withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
-                            sh '''
-                                echo ${BUILD_TYPE_MINIMAL}
-                                MINIMAL=""
-                                if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
-                                    MINIMAL="-minimal"
-                                fi
-                                if [ -f /usr/bin/yum ]; then
-                                    sudo yum install -y git wget
-                                else
-                                    sudo apt install -y git wget
-                                fi
-                                TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.bionic${MINIMAL}.tar.gz"
-                                if [ "${REPO}" = "main" ]; then
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
-                                else
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
-                                fi
-                                rm -rf package-testing
-                                git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
-                                cd package-testing/binary-tarball-tests/ps
-                                wget -q ${TARBALL_LINK}${TARBALL_NAME}
-                                ./run.sh || true
-                            '''
+                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                            withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
+                                sh '''
+                                    echo ${BUILD_TYPE_MINIMAL}
+                                    MINIMAL=""
+                                    if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
+                                        MINIMAL="-minimal"
+                                    fi
+                                    if [ -f /usr/bin/yum ]; then
+                                        sudo yum install -y git wget
+                                    else
+                                        sudo apt install -y git wget
+                                    fi
+                                    TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.bionic${MINIMAL}.tar.gz"
+                                    if [ "${REPO}" = "main" ]; then
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
+                                    else
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
+                                    fi
+                                    rm -rf package-testing
+                                    git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
+                                    cd package-testing/binary-tarball-tests/ps
+                                    wget -q ${TARBALL_LINK}${TARBALL_NAME}
+                                    ./run.sh
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'package-testing/binary-tarball-tests/ps/report.xml'
                         }
                     }
                 }
@@ -124,30 +145,37 @@ pipeline {
                         script {
                             currentBuild.displayName = "#${BUILD_NUMBER}-${PS_VERSION}-${PS_REVISION}"
                         }
-                        withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
-                            sh '''
-                                echo ${BUILD_TYPE_MINIMAL}
-                                MINIMAL=""
-                                if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
-                                    MINIMAL="-minimal"
-                                fi
-                                if [ -f /usr/bin/yum ]; then
-                                    sudo yum install -y git wget
-                                else
-                                    sudo apt install -y git wget
-                                fi
-                                TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.bookworm${MINIMAL}.tar.gz"
-                                if [ "${REPO}" = "main" ]; then
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
-                                else
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
-                                fi
-                                rm -rf package-testing
-                                git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
-                                cd package-testing/binary-tarball-tests/ps
-                                wget -q ${TARBALL_LINK}${TARBALL_NAME}
-                                ./run.sh || true
-                            '''
+                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                            withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
+                                sh '''
+                                    echo ${BUILD_TYPE_MINIMAL}
+                                    MINIMAL=""
+                                    if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
+                                        MINIMAL="-minimal"
+                                    fi
+                                    if [ -f /usr/bin/yum ]; then
+                                        sudo yum install -y git wget
+                                    else
+                                        sudo apt install -y git wget
+                                    fi
+                                    TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.bookworm${MINIMAL}.tar.gz"
+                                    if [ "${REPO}" = "main" ]; then
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
+                                    else
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
+                                    fi
+                                    rm -rf package-testing
+                                    git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
+                                    cd package-testing/binary-tarball-tests/ps
+                                    wget -q ${TARBALL_LINK}${TARBALL_NAME}
+                                    ./run.sh
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'package-testing/binary-tarball-tests/ps/report.xml'
                         }
                     }
                 }
@@ -159,30 +187,37 @@ pipeline {
                         script {
                             currentBuild.displayName = "#${BUILD_NUMBER}-${PS_VERSION}-${PS_REVISION}"
                         }
-                        withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
-                            sh '''
-                                echo ${BUILD_TYPE_MINIMAL}
-                                MINIMAL=""
-                                if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
-                                    MINIMAL="-minimal"
-                                fi
-                                if [ -f /usr/bin/yum ]; then
-                                    sudo yum install -y git wget
-                                else
-                                    sudo apt install -y git wget
-                                fi
-                                TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.bullseye${MINIMAL}.tar.gz"
-                                if [ "${REPO}" = "main" ]; then
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
-                                else
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
-                                fi
-                                rm -rf package-testing
-                                git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
-                                cd package-testing/binary-tarball-tests/ps
-                                wget -q ${TARBALL_LINK}${TARBALL_NAME}
-                                ./run.sh || true
-                            '''
+                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                            withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
+                                sh '''
+                                    echo ${BUILD_TYPE_MINIMAL}
+                                    MINIMAL=""
+                                    if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
+                                        MINIMAL="-minimal"
+                                    fi
+                                    if [ -f /usr/bin/yum ]; then
+                                        sudo yum install -y git wget
+                                    else
+                                        sudo apt install -y git wget
+                                    fi
+                                    TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.bullseye${MINIMAL}.tar.gz"
+                                    if [ "${REPO}" = "main" ]; then
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
+                                    else
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
+                                    fi
+                                    rm -rf package-testing
+                                    git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
+                                    cd package-testing/binary-tarball-tests/ps
+                                    wget -q ${TARBALL_LINK}${TARBALL_NAME}
+                                    ./run.sh
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'package-testing/binary-tarball-tests/ps/report.xml'
                         }
                     }
                 }
@@ -194,30 +229,37 @@ pipeline {
                         script {
                             currentBuild.displayName = "#${BUILD_NUMBER}-${PS_VERSION}-${PS_REVISION}"
                         }
-                        withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
-                            sh '''
-                                echo ${BUILD_TYPE_MINIMAL}
-                                MINIMAL=""
-                                if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
-                                    MINIMAL="-minimal"
-                                fi
-                                if [ -f /usr/bin/yum ]; then
-                                    sudo yum install -y git wget
-                                else
-                                    sudo apt install -y git wget
-                                fi
-                                TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.buster${MINIMAL}.tar.gz"
-                                if [ "${REPO}" = "main" ]; then
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
-                                else
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
-                                fi
-                                rm -rf package-testing
-                                git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
-                                cd package-testing/binary-tarball-tests/ps
-                                wget -q ${TARBALL_LINK}${TARBALL_NAME}
-                                ./run.sh || true
-                            '''
+                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                            withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
+                                sh '''
+                                    echo ${BUILD_TYPE_MINIMAL}
+                                    MINIMAL=""
+                                    if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
+                                        MINIMAL="-minimal"
+                                    fi
+                                    if [ -f /usr/bin/yum ]; then
+                                        sudo yum install -y git wget
+                                    else
+                                        sudo apt install -y git wget
+                                    fi
+                                    TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.buster${MINIMAL}.tar.gz"
+                                    if [ "${REPO}" = "main" ]; then
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
+                                    else
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
+                                    fi
+                                    rm -rf package-testing
+                                    git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
+                                    cd package-testing/binary-tarball-tests/ps
+                                    wget -q ${TARBALL_LINK}${TARBALL_NAME}
+                                    ./run.sh
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'package-testing/binary-tarball-tests/ps/report.xml'
                         }
                     }
                 }
@@ -229,30 +271,37 @@ pipeline {
                         script {
                             currentBuild.displayName = "#${BUILD_NUMBER}-${PS_VERSION}-${PS_REVISION}"
                         }
-                        withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
-                            sh '''
-                                echo ${BUILD_TYPE_MINIMAL}
-                                MINIMAL=""
-                                if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
-                                    MINIMAL="-minimal"
-                                fi
-                                if [ -f /usr/bin/yum ]; then
-                                    sudo yum install -y git wget
-                                else
-                                    sudo apt install -y git wget
-                                fi
-                                TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.ol9${MINIMAL}.tar.gz"
-                                if [ "${REPO}" = "main" ]; then
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
-                                else
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
-                                fi
-                                rm -rf package-testing
-                                git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
-                                cd package-testing/binary-tarball-tests/ps
-                                wget -q ${TARBALL_LINK}${TARBALL_NAME}
-                                ./run.sh || true
-                            '''
+                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                            withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
+                                sh '''
+                                    echo ${BUILD_TYPE_MINIMAL}
+                                    MINIMAL=""
+                                    if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
+                                        MINIMAL="-minimal"
+                                    fi
+                                    if [ -f /usr/bin/yum ]; then
+                                        sudo yum install -y git wget
+                                    else
+                                        sudo apt install -y git wget
+                                    fi
+                                    TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.ol9${MINIMAL}.tar.gz"
+                                    if [ "${REPO}" = "main" ]; then
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
+                                    else
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
+                                    fi
+                                    rm -rf package-testing
+                                    git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
+                                    cd package-testing/binary-tarball-tests/ps
+                                    wget -q ${TARBALL_LINK}${TARBALL_NAME}
+                                    ./run.sh
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'package-testing/binary-tarball-tests/ps/report.xml'
                         }
                     }
                 }
@@ -264,30 +313,37 @@ pipeline {
                         script {
                             currentBuild.displayName = "#${BUILD_NUMBER}-${PS_VERSION}-${PS_REVISION}"
                         }
-                        withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
-                            sh '''
-                                echo ${BUILD_TYPE_MINIMAL}
-                                MINIMAL=""
-                                if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
-                                    MINIMAL="-minimal"
-                                fi
-                                if [ -f /usr/bin/yum ]; then
-                                    sudo yum install -y git wget
-                                else
-                                    sudo apt install -y git wget
-                                fi
-                                TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.el8${MINIMAL}.tar.gz"
-                                if [ "${REPO}" = "main" ]; then
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
-                                else
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
-                                fi
-                                rm -rf package-testing
-                                git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
-                                cd package-testing/binary-tarball-tests/ps
-                                wget -q ${TARBALL_LINK}${TARBALL_NAME}
-                                ./run.sh || true
-                            '''
+                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                            withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
+                                sh '''
+                                    echo ${BUILD_TYPE_MINIMAL}
+                                    MINIMAL=""
+                                    if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
+                                        MINIMAL="-minimal"
+                                    fi
+                                    if [ -f /usr/bin/yum ]; then
+                                        sudo yum install -y git wget
+                                    else
+                                        sudo apt install -y git wget
+                                    fi
+                                    TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.el8${MINIMAL}.tar.gz"
+                                    if [ "${REPO}" = "main" ]; then
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
+                                    else
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
+                                    fi
+                                    rm -rf package-testing
+                                    git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
+                                    cd package-testing/binary-tarball-tests/ps
+                                    wget -q ${TARBALL_LINK}${TARBALL_NAME}
+                                    ./run.sh
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'package-testing/binary-tarball-tests/ps/report.xml'
                         }
                     }
                 }
@@ -299,30 +355,37 @@ pipeline {
                         script {
                             currentBuild.displayName = "#${BUILD_NUMBER}-${PS_VERSION}-${PS_REVISION}"
                         }
-                        withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
-                            sh '''
-                                echo ${BUILD_TYPE_MINIMAL}
-                                MINIMAL=""
-                                if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
-                                    MINIMAL="-minimal"
-                                fi
-                                if [ -f /usr/bin/yum ]; then
-                                    sudo yum install -y git wget
-                                else
-                                    sudo apt install -y git wget
-                                fi
-                                TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.el7${MINIMAL}.tar.gz"
-                                if [ "${REPO}" = "main" ]; then
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
-                                else
-                                    TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
-                                fi
-                                rm -rf package-testing
-                                git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
-                                cd package-testing/binary-tarball-tests/ps
-                                wget -q ${TARBALL_LINK}${TARBALL_NAME}
-                                ./run.sh || true
-                            '''
+                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                            withCredentials([usernamePassword(credentialsId: 'PS_PRIVATE_REPO_ACCESS', passwordVariable: 'PASSWORD', usernameVariable: 'USERNAME')]) {
+                                sh '''
+                                    echo ${BUILD_TYPE_MINIMAL}
+                                    MINIMAL=""
+                                    if [ "${BUILD_TYPE_MINIMAL}" = "true" ]; then
+                                        MINIMAL="-minimal"
+                                    fi
+                                    if [ -f /usr/bin/yum ]; then
+                                        sudo yum install -y git wget
+                                    else
+                                        sudo apt install -y git wget
+                                    fi
+                                    TARBALL_NAME="Percona-Server-${PS_VERSION}-Linux.x86_64.el7${MINIMAL}.tar.gz"
+                                    if [ "${REPO}" = "main" ]; then
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/ps-57-eol/tarballs/Percona-Server-${PS_VERSION}/"
+                                    else
+                                        TARBALL_LINK="https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/ps-gated-${PS_VERSION}/"
+                                    fi
+                                    rm -rf package-testing
+                                    git clone https://github.com/Percona-QA/package-testing.git --branch master --depth 1
+                                    cd package-testing/binary-tarball-tests/ps
+                                    wget -q ${TARBALL_LINK}${TARBALL_NAME}
+                                    ./run.sh
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'package-testing/binary-tarball-tests/ps/report.xml'
                         }
                     }
                 }

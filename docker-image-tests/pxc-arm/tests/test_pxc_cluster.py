@@ -55,6 +55,10 @@ def cluster():
     cluster = []
     if eol != 'yes':
         subprocess.check_call(['docker', 'pull', docker_image])
+    # remove leftovers from a previous interrupted run on the same agent
+    leftovers = [base_node_name+'1', base_node_name+'2', base_node_name+'3', 'ol8_node']
+    subprocess.call(['docker', 'rm', '-f'] + leftovers, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.call(['docker', 'network', 'rm', docker_network], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     subprocess.check_call(['docker', 'network', 'create', docker_network])
     node1 = PxcNode(base_node_name+'1',True)
     cluster.append(node1)
