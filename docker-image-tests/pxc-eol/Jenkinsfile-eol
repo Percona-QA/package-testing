@@ -44,19 +44,22 @@ pipeline {
                             script {
                                 def dockerTarURL
                                 def dockerTarName
+                                def dockerTarURLAlt
 
                                 if (REPO == 'testing') {
-                                    // gated folder: pxc-gated-<upstream>-<pkg>, file: ...-<wsrep>-<pkg>.docker.tar
+                                    // gated folder: pxc-gated-<upstream>-<pkg> or pxc-gated-<upstream>.<pkg>, file: ...-<wsrep>-<pkg>.docker.tar
                                     dockerTarName = "percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
                                     dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${UPSTREAM_VERSION}-${PXC_PKG_VERSION}/${dockerTarName}"
+                                    dockerTarURLAlt = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${UPSTREAM_VERSION}.${PXC_PKG_VERSION}/${dockerTarName}"
                                 } else {
                                     dockerTarName = "percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
                                     dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-57-eol/tarballs/Percona-XtraDB-Cluster-${UPSTREAM_VERSION}/${dockerTarName}"
+                                    dockerTarURLAlt = dockerTarURL
                                 }
 
                                 sh """
                                     rm -f *.docker.tar
-                                    wget -q ${dockerTarURL}
+                                    wget -q ${dockerTarURL} || wget -q ${dockerTarURLAlt}
                                     sudo docker load -i ${dockerTarName}
                                 """
                             }
@@ -125,19 +128,22 @@ pipeline {
                             script {
                                 def dockerTarURL
                                 def dockerTarName
+                                def dockerTarURLAlt
 
                                 if (REPO == 'testing') {
-                                    // gated folder: pxc-gated-<upstream>-<pkg>, file: ...-<wsrep>-<pkg>.docker.tar
+                                    // gated folder: pxc-gated-<upstream>-<pkg> or pxc-gated-<upstream>.<pkg>, file: ...-<wsrep>-<pkg>.docker.tar
                                     dockerTarName = "percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
                                     dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${UPSTREAM_VERSION}-${PXC_PKG_VERSION}/${dockerTarName}"
+                                    dockerTarURLAlt = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/qa-test/pxc-gated-${UPSTREAM_VERSION}.${PXC_PKG_VERSION}/${dockerTarName}"
                                 } else {
                                     dockerTarName = "percona-xtradb-cluster-${UPSTREAM_VERSION}-${PXC_WSREP_VERSION}-${PXC_PKG_VERSION}.docker.tar"
                                     dockerTarURL = "https://repo.percona.com/private/${USERNAME}-${PASSWORD}/pxc-57-eol/tarballs/Percona-XtraDB-Cluster-${UPSTREAM_VERSION}/${dockerTarName}"
+                                    dockerTarURLAlt = dockerTarURL
                                 }
 
                                 sh """
                                     rm -f *.docker.tar
-                                    wget -q ${dockerTarURL}
+                                    wget -q ${dockerTarURL} || wget -q ${dockerTarURLAlt}
                                     sudo docker load -i ${dockerTarName}
                                 """
                             }
