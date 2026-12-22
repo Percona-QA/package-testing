@@ -115,7 +115,10 @@
 
   - name: install percona-mysql-shell package
     include_tasks: ../tasks/install_pshell.yml
-    when: install_mysql_shell == "yes" or install_mysql_shell == ""
+    when:
+      - install_mysql_shell == "yes" or install_mysql_shell == ""
+      # percona-mysql-shell is not built for Amazon Linux 2023 (x86_64 and aarch64), so skip it there
+      - not (ansible_distribution == "Amazon" and ansible_distribution_major_version == "2023")
 
   - name: install 3rd party packages with apt
     apt:
@@ -188,7 +191,10 @@
 
   - name: install percona-mysql-shell package
     include_tasks: ../tasks/install_pshell.yml
-    when: install_mysql_shell == "yes" or install_mysql_shell == ""
+    when:
+      - install_mysql_shell == "yes" or install_mysql_shell == ""
+      # percona-mysql-shell is not built for Amazon Linux 2023 (x86_64 and aarch64), so skip it there
+      - not (ansible_distribution == "Amazon" and ansible_distribution_major_version == "2023")
 
   - name: list installed packages
     include_tasks: ../tasks/list_installed_packages.yml
