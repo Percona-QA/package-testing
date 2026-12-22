@@ -9,6 +9,7 @@
           name: epel-release
       when:
         - ansible_os_family == "RedHat"
+        - ansible_distribution != "RedHat"   # RHEL has no epel-release package (e.g. RHEL 9 ARM AMI); not needed for these deps
         - ansible_distribution_version != "2023"
         - ansible_distribution_major_version | int < 10
 
@@ -128,7 +129,7 @@
 
     - name: get tarball name
       set_fact:
-        TARBALL_NAME: "Percona-Server-{{ lookup('env', 'PS_VERSION') }}-Linux.x86_64.glibc{{ GLIBC_VERSION }}.tar.gz"
+        TARBALL_NAME: "Percona-Server-{{ lookup('env', 'PS_VERSION') }}-Linux.{{ ansible_architecture }}.glibc{{ GLIBC_VERSION }}.tar.gz"
 
 
     - name: get testing repo tarball URL
@@ -232,6 +233,52 @@
 
     - debug:
         var: tarball_debug.stdout_lines
+
+    # -------------------------------------------------
+    # SBOM files shipped in the tarball
+    # -------------------------------------------------
+    # run.sh unpacks the tarball only later, in verify, so take just its sbom/
+    # files here. The agent runs the checks (runSbomChecks in
+    # test-ps-binary-tarball); this only collects. Not every tarball ships an
+    # SBOM (the 8.0 EOL ones), and tar then exits non-zero for the unmatched
+    # pattern -- that must not fail the converge: the collector reports the
+    # absence, and the job's SBOM_CHECK_MODE decides what it means.
+
+    - name: Recreate the directory for the tarball SBOM files
+      file:
+        path: /var/tmp/ps_tarball_sbom
+        state: "{{ item }}"
+        mode: "0755"
+      loop:
+        - absent
+        - directory
+
+    - name: Extract only the SBOM files from the PS tarball
+      command:
+        argv:
+          - tar
+          - -xzf
+          - /package-testing/binary-tarball-tests/ps/{{ TARBALL_NAME }}
+          - -C
+          - /var/tmp/ps_tarball_sbom
+          - --wildcards
+          - --no-anchored
+          - sbom/*
+      register: ps_tarball_sbom_extract
+      changed_when: false
+      failed_when: false
+
+    - name: Show why no SBOM files were extracted
+      debug:
+        var: ps_tarball_sbom_extract.stderr_lines
+      when: ps_tarball_sbom_extract.rc != 0
+
+    - name: collect PS SBOM files from the tarball
+      include_tasks: ../../../tasks/check_sbom.yml
+      vars:
+        sbom_product: ps
+        sbom_dir: /var/tmp/ps_tarball_sbom
+        sbom_expect_version: "{{ lookup('env', 'PS_VERSION') }}"
 
     # -------------------------------------------------
     # FIPS flags for tests

@@ -82,6 +82,15 @@
     when:
       - lookup('env', 'eol') == "no"
 
+  # Workaround: the pxc-80-eol release repo does not ship qpress, which
+  # percona-xtradb-cluster-server requires. Take it from the public pxc-80
+  # release repo; its PXC packages are older than the EOL builds, so the
+  # EOL packages are still the ones installed.
+  - name: enable public pxc-80 release repo for qpress (EOL)
+    command: percona-release enable pxc-80 release
+    when:
+      - lookup('env', 'eol') == "yes"
+
   - name: enable pxb repo
     command: percona-release enable pxb-80 release
 
