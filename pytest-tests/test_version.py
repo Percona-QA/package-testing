@@ -19,7 +19,7 @@ import re
 import pytest
 
 import versions as _versions
-from common import sh, sql_result
+from common import detect_os_release, sh, sql_result
 from versions import spec as _spec
 
 
@@ -109,6 +109,10 @@ def test_ps_mysql_shell_version(spec):
     # server version, so this check runs only when explicitly requested.
     if os.getenv("install_mysql_shell", "") != "yes":
         pytest.skip("set install_mysql_shell=yes to run the mysql-shell version check")
+    # percona-mysql-shell is not built for Amazon Linux 2023 (x86_64 and aarch64), so it is not installed there
+    os_release = detect_os_release()
+    if os_release.get("ID") == "amzn" and os_release.get("VERSION_ID") == "2023":
+        pytest.skip("percona-mysql-shell is not available on Amazon Linux 2023")
     # e.g. "mysqlsh   Ver 8.4.10 for Linux on x86_64 - for MySQL 8.4.13-13 (Source distribution)"
     # The shell has its own version and can be built for a different PS release,
     # so (like version_check.sh) take the expected values from the job parameters
