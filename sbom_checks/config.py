@@ -55,7 +55,9 @@ ENV_PRODUCT = "SBOM_PRODUCT"
 # image tag and the version each binary must report (settings.py,
 # test_container_att.py), and the PXB docker job exports it -- so reading it here
 # would turn it into an SBOM assertion in any environment that happens to set
-# it. No pipeline passes this override to the checks; it exists for manual runs.
+# it. The checks read it only for manual runs. The binary tarball scenarios set
+# it on the TARGET, for the collector (tasks/check_sbom.yml,
+# sbom_expect_version), which records it in the manifest the agent checks.
 ENV_PRODUCT_VERSION = "SBOM_PRODUCT_VERSION"
 
 # Not gates: the agent-side run in the molecule jobs. Each target only collects

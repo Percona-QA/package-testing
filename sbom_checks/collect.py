@@ -54,8 +54,14 @@ def _copy_into(out, path):
     return relative
 
 
-def collect(product, label, out, sbom_dir=None, backend=None):
-    """-> manifest dict. Writes the files and the manifest under out."""
+def collect(product, label, out, sbom_dir=None, backend=None, expect_version=None):
+    """-> manifest dict. Writes the files and the manifest under out.
+
+    expect_version is for files that no installed package describes, such as
+    the sbom/ directory of a binary tarball: the job knows the version it
+    downloaded, and without it the root-version check has nothing to compare
+    against. When given it wins over the installed package's version.
+    """
     backend = backend or LocalBackend()
     manifest = {
         "schema": SCHEMA,
@@ -87,7 +93,8 @@ def collect(product, label, out, sbom_dir=None, backend=None):
             # Read here because it needs the installed package: the agent has
             # none, so this is the only place the expectation can come from.
             package = discovery.expected_root_name(backend, sets[0], product)
-            version, problem = discovery.version_to_assert(backend, package, product=product)
+            version, problem = discovery.version_to_assert(
+                backend, package, explicit=expect_version, product=product)
             manifest["expect_name"] = package
             manifest["expect_version"] = version
             manifest["version_problem"] = problem
@@ -135,7 +142,8 @@ def main(argv=None):
         shutil.rmtree(args.out)
     os.makedirs(args.out)
 
-    manifest = collect(product, args.label, args.out, sbom_dir=config.sbom_dir())
+    manifest = collect(product, args.label, args.out, sbom_dir=config.sbom_dir(),
+                       expect_version=config.expect_version())
 
     print("%s SBOM collection for %s:" % (product.display_name, args.label))
     for note in manifest["considered"]:
