@@ -80,6 +80,8 @@ PRODUCTS = {
     "pxb84": {"family": "pxb", "ver_key": "PXB84_VER", "pkg_key": "PXB84_PKG_VER",
               "pro_ver_key": "PXB84_PRO_VER", "pro_pkg_key": "PXB84_PRO_PKG_VER",
               "binaries": ["xtrabackup", "xbstream", "xbcloud", "xbcrypt"]},
+    "pxb97": {"family": "pxb", "ver_key": "PXB97_VER", "rev_key": "PXB97_REV",
+              "binaries": ["xtrabackup", "xbstream", "xbcloud", "xbcrypt"]},
 
     # --- Percona Toolkit ----------------------------------------------------
     "pt": {"family": "pt", "ver_key": "PT_VER", "binaries_file": "pt"},

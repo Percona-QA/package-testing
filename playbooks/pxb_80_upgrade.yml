@@ -292,10 +292,16 @@
       - lookup('env', 'REPO_TYPE') !="PRO"
 
   - name: check that Percona XtraBackup version is correct after UPGRADE
-    command: /package-testing/version_check.sh pxb80
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb80
+      run_package: false
 
   - name: check that Percona XtraBackup package versions are correct
-    command: /package-testing/package_check.sh pxb80
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxb80
+      run_version: false
     when:
       - lookup('env', 'REPO_TYPE') !="PRO"
 

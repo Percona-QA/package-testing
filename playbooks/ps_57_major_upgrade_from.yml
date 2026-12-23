@@ -134,13 +134,13 @@
   - name: re-run ps_admin to install rocksdb
     command: /usr/bin/ps-admin --enable-rocksdb
 
-  - name: check that Percona Server version is correct
-    command: /package-testing/version_check.sh ps57
-
-  - name: check that Percona Server package versions are correct
-    command: /package-testing/package_check.sh ps57
-    environment:
-      ps57_tokudb: "no"
+  # PS 5.7 is installed here without TokuDB (it is being prepared for the 8.0
+  # upgrade, and 8.0 has no TokuDB), so --no-tokudb skips the tokudb checks.
+  - name: check that Percona Server version and packages are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: ps57
+      check_no_tokudb: true
 
 # - name: check that sysbench version is correct
 #   command: /package-testing/version_check.sh sysbench
@@ -270,8 +270,11 @@
     #  - name: check that Percona Server version is correct
     #    command: /package-testing/version_check.sh ps80
 
-  - name: check that Percona Server package versions are correct
-    command: /package-testing/package_check.sh ps80
+  - name: check that Percona Server 8.0 package versions are correct
+    include_tasks: ../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: ps80
+      run_version: false
     when:
        - not (ansible_distribution == "Debian" and ansible_distribution_major_version == "10")
        - not (ansible_distribution == "CentOS" and ansible_distribution_major_version == "7")

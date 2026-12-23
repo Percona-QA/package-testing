@@ -255,14 +255,21 @@
   - name: print PXC version Molecule
     debug: var=pxc_version
 
-  - name: check PXC 8.4 version Molecule pro 
-    command: /package-testing/version_check.sh pxc84pro
+  - name: check PXC 8.4 version Molecule pro
+    include_tasks: ../../../../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc84
+      check_pro: true
+      run_package: false
     when:
       - lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
       - lookup('env', 'pro') == "yes"
 
   - name: check PXC 8.4 version Molecule
-    command: /package-testing/version_check.sh pxc84
+    include_tasks: ../../../../tasks/pytest_version_package_check.yml
+    vars:
+      check_product: pxc84
+      run_package: false
     when:
       - lookup('env', 'check_version') == "yes" or lookup('env', 'check_version') == ""
       - lookup('env', 'pro') == "no"

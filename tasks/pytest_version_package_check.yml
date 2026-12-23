@@ -1,0 +1,98 @@
+---
+# Reusable pytest version + package check.
+#
+# Replaces the old bash `version_check.sh <product> [pro]` / `package_check.sh
+# <product> [pro]` calls with the pytest ports (pytest-tests/test_version.py and
+# test_package.py), matching the block/rescue/always pattern used in the ps8x/9x
+# playbooks (JUnit report fetched back to the controller for Jenkins).
+#
+# Usage:
+#   - name: check Percona XtraBackup version and packages
+#     include_tasks: ../tasks/pytest_version_package_check.yml
+#     vars:
+#       check_product: pxb84        # required: pytest --product value (pxb84, pxc80, pxb97, ...)
+#       check_pro: true             # optional (default false): adds --pro
+#       check_no_tokudb: true       # optional (default false): adds --no-tokudb
+#       run_version: true           # optional (default true):  run test_version.py
+#       run_package: true           # optional (default true):  run test_package.py
+#
+# For the innovation playbooks pass the resolved product, e.g.
+#   check_product: "pxb{{ major_release_version }}"
+#
+# JUnit reports are fetched to the controller as
+#   <product>[-pro]-version-junit.xml / <product>[-pro]-package-junit.xml
+# so a Pro check run alongside the GA check in the same playbook does not clobber it.
+
+- name: "compute the report slug for {{ check_product }}"
+  set_fact:
+    check_slug: "{{ check_product }}{{ '-pro' if check_pro | default(false) | bool else '' }}"
+    check_flags: "{{ ' --pro' if check_pro | default(false) | bool else '' }}{{ ' --no-tokudb' if check_no_tokudb | default(false) | bool else '' }}"
+
+- name: "Handle version check for {{ check_slug }}"
+  when: run_version | default(true) | bool
+  block:
+    - name: "Run the version check for {{ check_slug }}"
+      # pipefail + tee: output goes to BOTH version-check.log (for the warning
+      # check / rescue) and the task's own stdout, so a failure is shown inline
+      # on this task. -ra appends a summary of every FAILED/SKIPPED with its reason.
+      shell: |
+        set -o pipefail
+        python3 -m pytest -v -ra --tb=short --no-header \
+          --junit-xml=/package-testing/{{ check_slug }}-version-junit.xml \
+          -o junit_suite_name={{ check_slug }}-version \
+          /package-testing/pytest-tests/test_version.py \
+          --product {{ check_product }}{{ check_flags }} 2>&1 | tee version-check.log
+      args:
+        executable: /bin/bash
+      register: version_result
+
+    - name: Log check for warnings in the previous stage
+      command: /package-testing/scripts/log-warning-check.sh version-check.log
+      when: (lookup('env', 'check_warnings') == "yes")
+
+  rescue:
+    - name: Fail the task due to previous issues
+      fail:
+        msg: Failing the further tasks due to issues in the previous task.
+
+  always:
+    # Show the pytest results on EVERY run (pass or fail), not just failures.
+    - name: "Show the version check results for {{ check_slug }}"
+      debug:
+        var: version_result.stdout_lines
+      when: version_result is defined
+
+    # Pull the per-check JUnit report back so Jenkins can publish it as a
+    # test-result tree (one node per pytest check). Runs even on failure.
+    - name: "Retrieve the version-check JUnit report for {{ check_slug }}"
+      fetch:
+        src: /package-testing/{{ check_slug }}-version-junit.xml
+        dest: ./
+        flat: true
+      ignore_errors: true
+
+- name: "Handle package check for {{ check_slug }}"
+  when: run_package | default(true) | bool
+  block:
+    - name: "Run the package check for {{ check_slug }}"
+      # -ra appends a summary of every FAILED check with its reason.
+      command: >
+        python3 -m pytest -v -ra --tb=short --no-header
+        --junit-xml=/package-testing/{{ check_slug }}-package-junit.xml
+        -o junit_suite_name={{ check_slug }}-package
+        /package-testing/pytest-tests/test_package.py
+        --product {{ check_product }}{{ check_flags }}
+      register: package_result
+  always:
+    # Show the pytest results on EVERY run (pass or fail).
+    - name: "Show the package check results for {{ check_slug }}"
+      debug:
+        var: package_result.stdout_lines
+      when: package_result is defined
+
+    - name: "Retrieve the package-check JUnit report for {{ check_slug }}"
+      fetch:
+        src: /package-testing/{{ check_slug }}-package-junit.xml
+        dest: ./
+        flat: true
+      ignore_errors: true
