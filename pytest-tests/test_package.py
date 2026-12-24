@@ -191,8 +191,8 @@ def test_pxc_packages(spec):
     if is_rpm():
         centos = "9" if is_amazon() else centos_major_version()
         packages = [name + "-server", name + "-test"]
-        # debuginfo: not shipped for pxc97 on el8
-        if not (centos == "8" and product == "pxc97"):
+        # debuginfo: not shipped for pxc84 (since 8.4.11) and pxc97 on el8
+        if not (centos == "8" and product in ("pxc84", "pxc97")):
             packages.append(name + "-debuginfo")
         packages += [name + "-devel", name + "-shared", name + "-client",
                      name + "-full", name + "-garbd", name + "-icu-data-files"]

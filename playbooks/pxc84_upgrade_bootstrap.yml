@@ -92,7 +92,6 @@
       - percona-xtradb-cluster-garbd
       - percona-xtradb-cluster-test
       - percona-xtradb-cluster-devel
-      - percona-xtradb-cluster-debuginfo
       - percona-xtradb-cluster-server
       - percona-xtradb-cluster-full
       - percona-xtradb-cluster-client
@@ -102,6 +101,17 @@
     environment:
       PERCONA_TELEMETRY_URL: "https://check-dev.percona.com/v1/telemetry/GenericReport"
       PERCONA_TELEMETRY_DISABLE: "1"
+
+  # The main debuginfo package is not shipped for pxc84 on EL8 since 8.4.11,
+  # requesting it there installs the old 8.4.10 one
+  - name: upgrade percona-xtradb-cluster-debuginfo NON PRO (not shipped on EL8)
+    yum:
+      name: percona-xtradb-cluster-debuginfo
+      state: latest
+    when:
+      - ansible_os_family == "RedHat"
+      - ansible_distribution_major_version | int != 8
+      - lookup('env', 'pro') == "no"
 
 
 #-------------------------- UPGRADE TO PRO
@@ -159,6 +169,18 @@
       packages:
        - percona-xtradb-cluster-shared-compat
     when: ansible_os_family == "RedHat" and ansible_distribution_major_version == "7"
+
+  # Not pulled in by the PXC upgrade, but the package check expects
+  # the new version on EL8 x86_64
+  - name: upgrade percona-xtradb-cluster-shared-compat on RHEL8 x86_64
+    dnf:
+      name: percona-xtradb-cluster-shared-compat
+      state: latest
+    when:
+      - ansible_os_family == "RedHat"
+      - ansible_distribution_major_version | int == 8
+      - ansible_architecture == "x86_64"
+      - lookup('env', 'pro') == "no"
 
   - name: Sleep for 60 seconds
     shell: sleep 60
