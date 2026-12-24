@@ -14,10 +14,12 @@ be a 150-line if/elif now lives in versions.py; what remains here is just the
 checks, written once per family.
 """
 import os
+import re
 
 import pytest
 
-from common import sh, sql_result
+import versions as _versions
+from common import detect_os_release, sh, sql_result
 from versions import spec as _spec
 
 
@@ -161,10 +163,30 @@ def test_ps_mysql_shell_version(spec):
     # server version, so this check runs only when explicitly requested.
     if os.getenv("install_mysql_shell", "") != "yes":
         pytest.skip("set install_mysql_shell=yes to run the mysql-shell version check")
-    # mysqlsh reports the upstream version (e.g. 8.4.13), never the packaging
-    # suffix (-13), so compare against the upstream part only.
-    upstream = spec["version"].split("-", 1)[0]
-    assert upstream in sh("mysqlsh --version").output
+    # percona-mysql-shell is not built for Amazon Linux 2023 (x86_64 and aarch64), so it is not installed there
+    os_release = detect_os_release()
+    if os_release.get("ID") == "amzn" and os_release.get("VERSION_ID") == "2023":
+        pytest.skip("percona-mysql-shell is not available on Amazon Linux 2023")
+    # e.g. "mysqlsh   Ver 8.4.10 for Linux on x86_64 - for MySQL 8.4.13-13 (Source distribution)"
+    # The shell has its own version and can be built for a different PS release,
+    # so (like version_check.sh) take the expected values from the job parameters
+    # pshell_version / pshell_built_for, then PSHELL<NN>_VER / PSHELL<NN>_BUILT_FOR
+    # from VERSIONS (non-Pro only), and finally the PS version under test.
+    shell_key = "PSHELL" + spec["product"][2:]
+    defaults = {} if spec["pro"] else _versions.V
+    exp_ver = (os.getenv("pshell_version")
+               or defaults.get(shell_key + "_VER")
+               or spec["version"].split("-", 1)[0])
+    exp_built_for = (os.getenv("pshell_built_for")
+                     or defaults.get(shell_key + "_BUILT_FOR")
+                     or spec["version"])
+    out = sh("mysqlsh --version").output
+    m = re.search(r"Ver ([0-9.]+) for .* for MySQL ([0-9.]+-[0-9]+)", out)
+    assert m, "unexpected mysqlsh --version output: {!r}".format(out)
+    assert m.group(1) == exp_ver, \
+        "mysql-shell version is {}, expected {} ({!r})".format(m.group(1), exp_ver, out)
+    assert m.group(2) == exp_built_for, \
+        "mysql-shell is built for MySQL {}, expected {} ({!r})".format(m.group(2), exp_built_for, out)
 
 
 # ===========================================================================
