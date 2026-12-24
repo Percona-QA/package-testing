@@ -99,6 +99,17 @@
        - percona-xtradb-cluster-shared-compat
     when: ansible_os_family == "RedHat" and ansible_distribution_major_version == "7"
 
+  # Not pulled in by the PXC upgrade, but the package check expects
+  # the new version on EL8 x86_64
+  - name: upgrade percona-xtradb-cluster-shared-compat on RHEL8 x86_64
+    dnf:
+      name: percona-xtradb-cluster-shared-compat
+      state: latest
+    when:
+      - ansible_os_family == "RedHat"
+      - ansible_distribution_major_version | int == 8
+      - ansible_architecture == "x86_64"
+
   - name: Sleep for 60 seconds
     shell: sleep 60
 
