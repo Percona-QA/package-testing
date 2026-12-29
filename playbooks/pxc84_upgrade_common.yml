@@ -183,6 +183,31 @@
       - ansible_architecture == "x86_64"
       - lookup('env', 'pro') == "no"
 
+  # pxc2/pxc3 are upgraded in parallel, so a node can still be down or rejoining
+  # here. Restart them one at a time so both are up before the version check.
+  - name: restart mysql service
+    block:
+      - name: restart mysql service
+        service: name=mysql state=restarted
+        throttle: 1
+    rescue:
+      - name: collect mysql diagnostics after failed restart
+        shell: |
+          systemctl status mysql --no-pager -l || true
+          journalctl -xeu mysql --no-pager -n 100 || true
+          tail -n 100 /var/log/mysqld.log /var/log/mysql/error.log 2>/dev/null || true
+        register: mysql_restart_diag
+
+      - name: print mysql diagnostics after failed restart
+        debug: var=mysql_restart_diag.stdout_lines
+
+      - name: fail after printing mysql diagnostics
+        fail:
+          msg: "mysql restart failed after PXC 8.4 upgrade, see diagnostics above"
+
+  - name: Sleep for 60 seconds
+    shell: sleep 60
+
   - name: register PXC version Side Effect
     shell: mysqld --version
     register: pxc_version

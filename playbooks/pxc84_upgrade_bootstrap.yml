@@ -182,6 +182,14 @@
       - ansible_architecture == "x86_64"
       - lookup('env', 'pro') == "no"
 
+  # pxc1 runs as mysql@bootstrap, which the package upgrade does not restart.
+  # pxc2/pxc3 are still up, so rejoin them instead of bootstrapping again.
+  - name: stop bootstrap service after upgrade
+    service: name=mysql@bootstrap state=stopped
+
+  - name: start upgraded node as a regular cluster member
+    service: name=mysql state=restarted
+
   - name: Sleep for 60 seconds
     shell: sleep 60
 
